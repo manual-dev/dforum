@@ -4,6 +4,8 @@
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
-    "start": "sh scripts/start.sh"
+    "start": "sh scripts/start.sh",
+    "test": "node --test",
+    "smoke": "sh scripts/smoke.sh"
   }
 }
