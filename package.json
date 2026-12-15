@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "start": "sh scripts/start.sh",
-    "test": "node --test",
-    "smoke": "sh scripts/smoke.sh"
+    "test": "node --test 'src/**/*.unit.js'",
+    "smoke": "sh scripts/smoke.sh",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
   }
 }
