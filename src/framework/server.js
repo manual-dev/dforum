@@ -1,4 +1,5 @@
 import renderPage from './renderPage.js'
+import createRouter from './routing/createRouter.js'
 
 import routes from '../app/router.js'
 import { readFile } from 'node:fs/promises'
@@ -15,6 +16,7 @@ const documentTemplate = await readFile(
   'utf8'
 )
 
+const router = createRouter(routes)
 const viewNames = new Set([...Object.values(routes), 'NotFound'])
 const views = Object.fromEntries(
   await Promise.all(
@@ -40,11 +42,9 @@ export default createServer((request, response) => {
     return
   }
 
-  const pathname = new URL(request.url ?? '/', 'http://localhost')
-    .pathname
   const page = renderPage({
-    pathname,
-    routes,
+    url: new URL(request.url ?? '/', 'http://localhost'),
+    router,
     documentTemplate,
     views
   })

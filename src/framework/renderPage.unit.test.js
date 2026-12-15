@@ -1,10 +1,11 @@
 import renderPage from './renderPage.js'
+import createRouter from './routing/createRouter.js'
 
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'node:test'
 
 const documentTemplate = '<main><!-- view --></main>'
-const routes = { '/sample': 'Sample' }
+const router = createRouter({ '/sample': 'Sample' })
 const views = {
   Sample: '<h1>Sample page</h1>',
   NotFound: '<h1>Missing page</h1>'
@@ -12,8 +13,8 @@ const views = {
 
 test('renders the selected view inside the document', () => {
   const page = renderPage({
-    pathname: '/sample',
-    routes,
+    url: new URL('http://localhost/sample'),
+    router,
     documentTemplate,
     views
   })
@@ -24,8 +25,8 @@ test('renders the selected view inside the document', () => {
 
 test('renders the not found view for an unknown route', () => {
   const page = renderPage({
-    pathname: '/missing',
-    routes,
+    url: new URL('http://localhost/missing'),
+    router,
     documentTemplate,
     views
   })
