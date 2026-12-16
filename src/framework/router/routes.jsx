@@ -1,3 +1,5 @@
+import removeTrailingSlashes from './removeTrailingSlashes.jsx'
+
 import appRoutes from '../../app/routes.jsx'
 import {
   scriptHandler,
@@ -18,7 +20,7 @@ const viewRoutes = Object.fromEntries(
   ])
 )
 
-export default {
+const routeDefinitions = {
   '/public/stylesheet?id=:id': { handler: stylesheetHandler },
   '/public/script?id=:id': { handler: scriptHandler },
   ...viewRoutes,
@@ -29,3 +31,17 @@ export default {
     styles: []
   }
 }
+
+export default Object.entries(routeDefinitions).map(
+  ([route, definition]) => {
+    const [pathname, search] = route.split('?')
+
+    return {
+      pattern: new URLPattern({
+        pathname: removeTrailingSlashes(pathname),
+        ...(search ? { search } : {})
+      }),
+      definition
+    }
+  }
+)

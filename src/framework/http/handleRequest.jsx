@@ -1,12 +1,10 @@
 import { requests } from './requestContext.jsx'
 
-import { createRouter, routes } from '../router/index.jsx'
-
-const router = createRouter(routes)
+import { getRoute } from '../router/index.jsx'
 
 export default async function handleRequest(request, response) {
   try {
-    const route = router(request.url ?? '/')
+    const route = getRoute(request.url ?? '/')
 
     if (!route) {
       throw new Error(`No request handler for ${request.url}`)
