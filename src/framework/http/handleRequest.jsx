@@ -1,9 +1,8 @@
 import { requests } from './requestContext.jsx'
 
-import { createRouter } from '../router/index.jsx'
-import handlers from '../routes.jsx'
+import { createRouter, routes } from '../router/index.jsx'
 
-const router = createRouter(handlers)
+const router = createRouter(routes)
 
 export default async function handleRequest(request, response) {
   try {

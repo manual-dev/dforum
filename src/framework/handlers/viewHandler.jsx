@@ -1,6 +1,5 @@
-import { getContext } from '#http'
-
 import Document from '../../app/Document/index.jsx'
+import { getContext } from '../http/requestContext.jsx'
 import { renderToString } from '../jsx/index.jsx'
 
 export default function viewHandler() {
