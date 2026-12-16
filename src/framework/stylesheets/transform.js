@@ -1,8 +1,8 @@
-import { registerStylesheet } from './registry.js'
+import { getStylesheetFile, registerStylesheet } from './registry.js'
 
 import { buildSync } from 'esbuild'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const stylesheetModules = new Map()
 
@@ -59,4 +59,15 @@ export default function transformStylesheet(url) {
   }
 
   return module
+}
+
+export function getStylesheetForView(viewUrl) {
+  const file = getStylesheetFile(viewUrl)
+
+  if (!file) {
+    return undefined
+  }
+
+  return transformStylesheet(pathToFileURL(file).href).stylesheet
+    ?.href
 }

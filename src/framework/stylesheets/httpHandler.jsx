@@ -1,3 +1,5 @@
+import { getStylesheet } from './registry.js'
+
 import {
   CACHE_CONTROL,
   getContext,
@@ -5,7 +7,6 @@ import {
   HTTP_STATUS,
   MIME_TYPE
 } from '../http/index.jsx'
-import { getStylesheet } from './registry.js'
 
 export default function stylesheetHandler() {
   const { response, params } = getContext()

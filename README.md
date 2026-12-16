@@ -165,7 +165,7 @@ run with `npm start`.
 - [ ] typed source analysis, resolve view imports, event exports and form targets
 - [ ] view analysis, collect icons actions server imports and browser handlers once
 - [ ] incremental app builds, rebuild the same graph without restarting node
-- [ ] module boundaries, reject server imports from browser code
+- [x] module boundaries, reject server imports from browser code
 - [ ] generated css declarations, editor completion and go to definition
 - [ ] generated asset declarations, imported files have editor-known url types
 - [ ] asset manifest, route modules, asset graph, preload links and response metadata

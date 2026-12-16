@@ -1,15 +1,16 @@
-import {
-  getBrowserModule,
-  transformBrowserScript
-} from './scripts/index.jsx'
-import { transformStylesheet } from './stylesheets/index.jsx'
-import { transformView } from './views/index.jsx'
+import transformBrowserScript, {
+  getBrowserScriptForView
+} from './scripts/transform.js'
+import transformStylesheet, {
+  getStylesheetForView
+} from './stylesheets/transform.js'
+import transformView from './views/transform.js'
+import { getBrowserModule } from './scripts/registry.js'
 
 import { transformSync } from 'esbuild'
 import { registerHooks } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-// WHY: good lord is this ugly but it has to work for now
 function transformJavaScript(source) {
   return {
     javascript: transformSync(source, {
@@ -63,7 +64,9 @@ registerHooks({
     const module = transformView({
       url,
       source: loaded.source.toString(),
-      transformJavaScript
+      transformJavaScript,
+      getBrowserScriptForView,
+      getStylesheetForView
     })
 
     return { ...loaded, source: module.javascript }

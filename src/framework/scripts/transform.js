@@ -1,4 +1,8 @@
-import { registerBrowserModule, registerScript } from './registry.js'
+import {
+  getBrowserFile,
+  registerBrowserModule,
+  registerScript
+} from './registry.js'
 
 import { buildSync } from 'esbuild'
 import { createHash } from 'node:crypto'
@@ -82,21 +86,13 @@ function createBrowserEntry(file, handlers) {
 }
 
 export default function transformBrowserScript(viewUrl) {
-  const viewFile = fileURLToPath(viewUrl)
-  const file = path.join(path.dirname(viewFile), 'browser.jsx')
+  const file = getBrowserFile(viewUrl)
 
-  let source
-
-  try {
-    source = readFileSync(file, 'utf8')
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return undefined
-    }
-
-    throw error
+  if (!file) {
+    return undefined
   }
 
+  const source = readFileSync(file, 'utf8')
   const handlers = getHandlers(file, source)
 
   registerBrowserModule(file, createBrowserModule(handlers))
@@ -147,4 +143,8 @@ export default function transformBrowserScript(viewUrl) {
   registerScript(script)
 
   return script
+}
+
+export function getBrowserScriptForView(viewUrl) {
+  return transformBrowserScript(viewUrl)
 }
