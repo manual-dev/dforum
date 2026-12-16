@@ -1,7 +1,9 @@
+import loadJsxView from './loadJsxView.js'
 import renderPage from './renderPage.js'
 import createRouter from './routing/createRouter.js'
 
 import routes from '../app/router.js'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
@@ -20,13 +22,21 @@ const router = createRouter(routes)
 const viewNames = new Set([...Object.values(routes), 'NotFound'])
 const views = Object.fromEntries(
   await Promise.all(
-    [...viewNames].map(async (viewName) => [
-      viewName,
-      await readFile(
-        resolve(appDirectory, 'Document', viewName, 'index.html'),
-        'utf8'
+    [...viewNames].map(async (viewName) => {
+      const viewDirectory = resolve(
+        appDirectory,
+        'Document',
+        viewName
       )
-    ])
+
+      const jsxPath = resolve(viewDirectory, 'index.jsx')
+
+      const view = existsSync(jsxPath)
+        ? await loadJsxView(jsxPath)
+        : await readFile(resolve(viewDirectory, 'index.html'), 'utf8')
+
+      return [viewName, view]
+    })
   )
 )
 

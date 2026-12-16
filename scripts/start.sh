@@ -2,7 +2,11 @@
 set -eu
 
 sh scripts/install-caddy.sh
-node src/framework/index.js &
+node \
+  --watch \
+  --watch-path=src/app \
+  --watch-path=src/framework \
+  src/framework/index.js &
 server_pid=$!
 
 stop_server() {
