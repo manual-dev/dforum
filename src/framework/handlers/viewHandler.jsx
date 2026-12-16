@@ -1,5 +1,11 @@
 import Document from '../../app/Document/index.jsx'
-import { getContext } from '../http/requestContext.jsx'
+import {
+  getContext,
+  HTTP_HEADER,
+  HTTP_METHOD,
+  HTTP_STATUS,
+  MIME_TYPE
+} from '../http/index.jsx'
 import { renderToString } from '../jsx/index.jsx'
 
 export default function viewHandler() {
@@ -11,10 +17,10 @@ export default function viewHandler() {
     styles: viewStyles
   } = getContext()
 
-  if (request.method !== 'GET') {
-    response.writeHead(405, {
-      Allow: 'GET',
-      'Content-Type': 'text/plain; charset=utf-8'
+  if (request.method !== HTTP_METHOD.GET) {
+    response.writeHead(HTTP_STATUS.METHOD_NOT_ALLOWED, {
+      [HTTP_HEADER.ALLOW]: HTTP_METHOD.GET,
+      [HTTP_HEADER.CONTENT_TYPE]: MIME_TYPE.PLAIN_TEXT
     })
 
     response.end('Method not allowed')
@@ -26,8 +32,8 @@ export default function viewHandler() {
   const scripts = [...Document.scripts, ...viewScripts]
   const styles = [...Document.stylesheets, ...viewStyles]
 
-  response.writeHead(response.statusCode || 200, {
-    'Content-Type': 'text/html; charset=utf-8'
+  response.writeHead(response.statusCode || HTTP_STATUS.OK, {
+    [HTTP_HEADER.CONTENT_TYPE]: MIME_TYPE.HTML
   })
 
   response.end(
