@@ -1,11 +1,10 @@
-import { getRequestContext } from '#http'
+import { getContext } from '#http'
 
 import Document from '../../app/Document/index.jsx'
-import { renderToString } from '../jsx/render.jsx'
+import { renderToString } from '../jsx/index.jsx'
 
 export default function viewHandler() {
-  const { request, response, View, status, styles } =
-    getRequestContext()
+  const { request, response, View, status, styles } = getContext()
 
   if (request.method !== 'GET') {
     response.writeHead(405, {

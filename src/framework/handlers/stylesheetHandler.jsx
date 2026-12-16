@@ -1,4 +1,4 @@
-import { getRequestContext } from '#http'
+import { getContext } from '#http'
 
 import { stylesheets } from '../nodeLoader.js'
 
@@ -9,7 +9,7 @@ const stylesheetById = new Map(
 )
 
 export default function stylesheetHandler() {
-  const { response, params } = getRequestContext()
+  const { response, params } = getContext()
   const stylesheet = stylesheetById.get(params.id)
 
   if (!stylesheet) {

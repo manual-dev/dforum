@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 
 export const requests = new AsyncLocalStorage()
 
-export function getRequestContext() {
+export function getContext() {
   const context = requests.getStore()
 
   if (!context) {

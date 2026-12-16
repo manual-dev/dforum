@@ -1,4 +1,4 @@
-import createRouter from './createRouter.jsx'
+import { createRouter } from './index.jsx'
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'

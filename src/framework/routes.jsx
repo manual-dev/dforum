@@ -1,5 +1,4 @@
-import stylesheetHandler from './handlers/stylesheetHandler.jsx'
-import viewHandler from './handlers/viewHandler.jsx'
+import { stylesheetHandler, viewHandler } from './handlers/index.jsx'
 import { stylesheets } from './nodeLoader.js'
 
 import NotFound from '../app/Document/NotFound/index.jsx'

@@ -1,3 +1,3 @@
-import startServer from './http/startServer.jsx'
+import { startServer } from './http/index.jsx'
 
 startServer()

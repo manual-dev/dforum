@@ -1,7 +1,7 @@
 import { requests } from './requestContext.jsx'
 
+import { createRouter } from '../router/index.jsx'
 import handlers from '../routes.jsx'
-import createRouter from '../routing/createRouter.jsx'
 
 const router = createRouter(handlers)
 
