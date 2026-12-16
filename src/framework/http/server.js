@@ -1,5 +1,6 @@
+import renderPage from './renderPage.js'
+
 import routes from '../../app/router.js'
-import renderPage from '../document/renderPage.js'
 import createRouter from '../routing/createRouter.js'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'

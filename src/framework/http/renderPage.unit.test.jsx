@@ -1,18 +1,17 @@
 import renderPage from './renderPage.js'
 
-import { jsx } from '../jsx/render.js'
 import createRouter from '../routing/createRouter.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 function Document({ children }) {
-  return jsx('main', { children })
+  return <main>{children}</main>
 }
 
 const router = createRouter({ '/sample': 'Sample' })
 const views = {
-  Sample: () => jsx('h1', { children: 'Sample page' }),
-  NotFound: () => jsx('h1', { children: 'Missing page' })
+  Sample: () => <h1>Sample page</h1>,
+  NotFound: () => <h1>Missing page</h1>
 }
 
 test('renders the selected view inside the document', () => {
