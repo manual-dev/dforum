@@ -37,8 +37,8 @@ function transformStylesheet(url) {
     file.path.endsWith('.css')
   )
 
-  const stylesheetFile = stylesheet
-    ? path.basename(stylesheet.path)
+  const stylesheetId = stylesheet
+    ? path.basename(stylesheet.path, '.css')
     : undefined
 
   return {
@@ -48,8 +48,8 @@ function transformStylesheet(url) {
     stylesheet: stylesheet
       ? {
           content: stylesheet.text,
-          file: stylesheetFile,
-          href: `/public/generated/${stylesheetFile}`
+          id: stylesheetId,
+          href: `/public/stylesheet?id=${encodeURIComponent(stylesheetId)}`
         }
       : undefined
   }

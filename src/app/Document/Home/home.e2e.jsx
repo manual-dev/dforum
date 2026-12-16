@@ -13,14 +13,14 @@ test('home page renders with its stylesheet', async ({ page }) => {
     .evaluateAll((links) =>
       links
         .map((link) => link.href)
-        .filter((href) => href.includes('/public/generated/'))
+        .filter((href) => href.includes('/public/stylesheet?id='))
     )
 
   expect(stylesheets).toHaveLength(2)
 
   for (const href of stylesheets) {
-    expect(href.includes('/public/generated/')).toBe(true)
-    expect(href.endsWith('.css')).toBe(true)
+    expect(new URL(href).pathname).toBe('/public/stylesheet')
+    expect(new URL(href).searchParams.get('id')).toBeTruthy()
 
     const stylesheet = await page.request.get(href)
 

@@ -1,9 +1,9 @@
-import createServer from './createServer.jsx'
+import handleRequest from './handleRequest.jsx'
 
-import handlers from '../routes.jsx'
+import { createServer } from 'node:http'
 
 export default function startServer() {
-  const server = createServer({ handlers })
+  const server = createServer(handleRequest)
 
   server.listen(3031, '127.0.0.1', () => {
     process.stdout.write('Node app is listening on 127.0.0.1:3031\n')

@@ -1,5 +1,5 @@
 http://127.0.0.1:3030 {
-	handle /public/generated/* {
+	handle /public/stylesheet {
 		reverse_proxy 127.0.0.1:3031
 	}
 

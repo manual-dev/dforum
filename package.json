@@ -4,6 +4,7 @@
   "license": "GPL-3.0-only",
   "type": "module",
   "imports": {
+    "#http": "./src/framework/http/requestContext.jsx",
     "#jsx/jsx-runtime": "./src/framework/jsx/runtime.jsx"
   },
   "scripts": {
