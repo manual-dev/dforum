@@ -45,16 +45,9 @@ export function jsx(type, properties = {}, key) {
         value !== false
     )
     .map(([name, value]) => {
-      const attributeName =
-        name === 'className'
-          ? 'class'
-          : name === 'htmlFor'
-            ? 'for'
-            : name
-
       return value === true
-        ? ` ${attributeName}`
-        : ` ${attributeName}="${escapeHTML(value)}"`
+        ? ` ${name}`
+        : ` ${name}="${escapeHTML(value)}"`
     })
     .join('')
 

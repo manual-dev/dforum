@@ -7,7 +7,7 @@ test('renders elements and escapes text and attributes', () => {
   const page = (
     <p
       title='<hello>'
-      className='message'
+      class='message'
     >
       a & b
     </p>
@@ -22,6 +22,7 @@ test('renders elements and escapes text and attributes', () => {
 test('renders fragments, nested elements, and boolean attributes', () => {
   const page = (
     <>
+      <label for='name'>name</label>
       <input disabled />
       <strong>hello</strong>
     </>
@@ -29,6 +30,6 @@ test('renders fragments, nested elements, and boolean attributes', () => {
 
   assert.equal(
     renderToString(page),
-    '<input disabled><strong>hello</strong>'
+    '<label for="name">name</label><input disabled><strong>hello</strong>'
   )
 })

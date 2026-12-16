@@ -25,7 +25,7 @@ export default function Document({ children, styles }) {
       <body>
         <main
           id='main'
-          className={style.main}
+          class={style.main}
         >
           {children}
         </main>
