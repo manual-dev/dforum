@@ -1,7 +1,7 @@
-import { jsx } from './jsx.js'
 import renderPage from './renderPage.js'
-import createRouter from './routing/createRouter.js'
 
+import { jsx } from '../jsx/render.js'
+import createRouter from '../routing/createRouter.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 

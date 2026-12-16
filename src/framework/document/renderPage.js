@@ -1,4 +1,4 @@
-import { renderToString } from './jsx.js'
+import { renderToString } from '../jsx/render.js'
 
 export default function renderPage({ url, router, Document, views }) {
   const route = router(url)

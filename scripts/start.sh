@@ -3,7 +3,7 @@ set -eu
 
 sh scripts/install-caddy.sh
 node \
-  --import ./src/framework/registerJsx.js \
+  --import ./src/framework/jsx/register.js \
   --watch \
   --watch-path=src/app \
   --watch-path=src/framework \
