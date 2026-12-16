@@ -26,6 +26,10 @@ test('checks routes in declaration order', () => {
   )
 })
 
+test('normalizes a request path trailing slash', () => {
+  assert.equal(router('/notes/42/'), noteHandler)
+})
+
 test('returns no handler for an unknown path', () => {
   assert.equal(router(new URL('http://localhost/about')), undefined)
 })

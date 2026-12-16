@@ -6,7 +6,7 @@ import createRouter from '../routing/createRouter.jsx'
 
 const router = createRouter(appRoutes)
 
-export default function handleView(request, response, url) {
+export default function handleView(request, response) {
   if (request.method !== 'GET') {
     response.writeHead(405, {
       Allow: 'GET',
@@ -18,7 +18,7 @@ export default function handleView(request, response, url) {
     return
   }
 
-  const View = router(url)
+  const View = router(request.url ?? '/')
   const page = (View ?? NotFound)({ request })
 
   response.writeHead(View ? 200 : 404, {

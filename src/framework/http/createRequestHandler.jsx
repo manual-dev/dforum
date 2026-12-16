@@ -1,23 +1,17 @@
 import createRouter from '../routing/createRouter.jsx'
 
-const trailingSlashes = /\/+$/
-
 export default function createRequestHandler({ handlers }) {
   const router = createRouter(handlers)
 
   return function handleRequest(request, response) {
     try {
-      const url = new URL(request.url ?? '/', 'http://localhost')
-
-      url.pathname = url.pathname.replace(trailingSlashes, '') || '/'
-
-      const handler = router(url)
+      const handler = router(request.url ?? '/')
 
       if (!handler) {
-        throw new Error(`No request handler for ${url.pathname}`)
+        throw new Error(`No request handler for ${request.url}`)
       }
 
-      handler(request, response, url)
+      handler(request, response)
     } catch {
       response.writeHead(500, {
         'Content-Type': 'text/plain; charset=utf-8'
