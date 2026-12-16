@@ -1,4 +1,4 @@
-import loadJsxView from './loadJsxView.js'
+import { renderToString } from './jsx.js'
 import renderPage from './renderPage.js'
 import createRouter from './routing/createRouter.js'
 
@@ -32,7 +32,7 @@ const views = Object.fromEntries(
       const jsxPath = resolve(viewDirectory, 'index.jsx')
 
       const view = existsSync(jsxPath)
-        ? await loadJsxView(jsxPath)
+        ? renderToString((await import(jsxPath)).default())
         : await readFile(resolve(viewDirectory, 'index.html'), 'utf8')
 
       return [viewName, view]

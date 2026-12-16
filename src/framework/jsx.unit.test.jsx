@@ -1,13 +1,16 @@
-import { Fragment, jsx, renderToString } from './jsx.js'
+import { renderToString } from './jsx.js'
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 test('renders elements and escapes text and attributes', () => {
-  const page = jsx(
-    'p',
-    { title: '<hello>', className: 'message' },
-    'a & b'
+  const page = (
+    <p
+      title='<hello>'
+      className='message'
+    >
+      a & b
+    </p>
   )
 
   assert.equal(
@@ -17,11 +20,11 @@ test('renders elements and escapes text and attributes', () => {
 })
 
 test('renders fragments, nested elements, and boolean attributes', () => {
-  const page = jsx(
-    Fragment,
-    null,
-    jsx('input', { disabled: true }),
-    jsx('strong', null, 'hello')
+  const page = (
+    <>
+      <input disabled />
+      <strong>hello</strong>
+    </>
   )
 
   assert.equal(

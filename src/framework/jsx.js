@@ -17,23 +17,21 @@ const voidElements = new Set([
   'wbr'
 ])
 
-export const Fragment = Symbol('Fragment')
+export function Fragment({ children }) {
+  return children
+}
 
-export function jsx(type, properties = {}, ...children) {
-  const props = properties ?? {}
-  const elementProperties = children.length
-    ? {
-        ...props,
-        children: children.length === 1 ? children[0] : children
-      }
-    : props
+export function jsx(type, properties = {}, key) {
+  const elementProperties = { ...properties, key }
 
-  if (type === Fragment) {
-    return { [html]: renderChildren(elementProperties.children) }
-  }
+  delete elementProperties.key
 
   if (typeof type === 'function') {
     return type(elementProperties)
+  }
+
+  if (type === Fragment) {
+    return elementProperties.children
   }
 
   const attributes = Object.entries(elementProperties)
