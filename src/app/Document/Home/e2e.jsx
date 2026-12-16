@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('home page loads its stylesheets and browser script', async ({
+test('home page loads assets and dispatches browser events', async ({
   page
 }) => {
   const response = await page.goto('/')
@@ -9,11 +9,6 @@ test('home page loads its stylesheets and browser script', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'dforum' })
   ).toBeVisible()
-
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-browser',
-    'ready'
-  )
 
   const scriptUrl = await page
     .locator('script[type="module"]')
@@ -29,6 +24,12 @@ test('home page loads its stylesheets and browser script', async ({
   )
 
   expect(script.headers()['cache-control']).toContain('immutable')
+
+  await page.getByRole('button', { name: 'Party!' }).click()
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-party',
+    'ready'
+  )
 
   const stylesheets = await page
     .locator('link[rel="stylesheet"]')
