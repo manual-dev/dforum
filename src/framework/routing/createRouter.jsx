@@ -1,4 +1,4 @@
-import getPagePath from './getPagePath.js'
+import getPagePath from './getPagePath.jsx'
 
 export default function createRouter(routes) {
   const entries = Object.entries(routes).map(([pathname, page]) => ({

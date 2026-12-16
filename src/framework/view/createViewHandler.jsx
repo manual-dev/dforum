@@ -1,4 +1,4 @@
-import { renderToString } from '../jsx/render.js'
+import { renderToString } from '../jsx/render.jsx'
 
 export default function createViewHandler({
   router,

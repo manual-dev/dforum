@@ -1,4 +1,4 @@
-import createRequestHandler from './createRequestHandler.js'
+import createRequestHandler from './createRequestHandler.jsx'
 
 import { createServer as createHttpServer } from 'node:http'
 

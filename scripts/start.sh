@@ -7,7 +7,7 @@ node \
   --watch \
   --watch-path=src/app \
   --watch-path=src/framework \
-  src/framework/index.js &
+  src/framework/index.jsx &
 server_pid=$!
 
 stop_server() {

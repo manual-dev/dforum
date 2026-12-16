@@ -1,10 +1,10 @@
-import createServer from './http/createServer.js'
-import createRouter from './routing/createRouter.js'
-import createViewHandler from './view/createViewHandler.js'
+import createServer from './http/createServer.jsx'
+import createRouter from './routing/createRouter.jsx'
+import createViewHandler from './view/createViewHandler.jsx'
 
 import Document from '../app/Document/index.jsx'
 import NotFound from '../app/Document/NotFound/index.jsx'
-import routes from '../app/router.js'
+import routes from '../app/router.jsx'
 
 const router = createRouter(routes)
 const viewHandler = createViewHandler({ router, Document, NotFound })
