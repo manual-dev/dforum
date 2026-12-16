@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "sh scripts/start.sh",
-    "test": "node --import ./src/framework/jsx/register.js --test $(find src -name '*.unit.test.js' -o -name '*.unit.test.jsx')",
+    "test": "node --import ./src/framework/jsx/nodeLoader.js --test $(find src -name '*.unit.test.js' -o -name '*.unit.test.jsx')",
     "smoke": "sh scripts/smoke.sh",
     "test:e2e": "playwright test --config config/playwright.config.js"
   },
