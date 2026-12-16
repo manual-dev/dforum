@@ -1,0 +1,62 @@
+import { registerStylesheet } from './registry.js'
+
+import { buildSync } from 'esbuild'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const stylesheetModules = new Map()
+
+export default function transformStylesheet(url) {
+  if (stylesheetModules.has(url)) {
+    return stylesheetModules.get(url)
+  }
+
+  const file = fileURLToPath(url)
+  const result = buildSync({
+    stdin: {
+      contents: `import style from './${path.basename(file)}'; export default style`,
+      resolveDir: path.dirname(file),
+      sourcefile: 'style.jsx'
+    },
+    bundle: true,
+    format: 'esm',
+    loader: { '.css': 'local-css' },
+    outdir: 'memory',
+    entryNames: '[hash]',
+    platform: 'node',
+    write: false
+  })
+
+  const stylesheet = result.outputFiles.find((file) =>
+    file.path.endsWith('.css')
+  )
+
+  const stylesheetId = stylesheet
+    ? path.basename(stylesheet.path, '.css')
+    : undefined
+  const stylesheetHref = stylesheetId
+    ? `/public/stylesheet?id=${encodeURIComponent(stylesheetId)}`
+    : undefined
+  const javascript = result.outputFiles.find((file) =>
+    file.path.endsWith('.js')
+  ).text
+
+  const module = {
+    javascript: `${javascript}\nexport const href = ${JSON.stringify(stylesheetHref)};`,
+    stylesheet: stylesheet
+      ? {
+          content: stylesheet.text,
+          id: stylesheetId,
+          href: stylesheetHref
+        }
+      : undefined
+  }
+
+  stylesheetModules.set(url, module)
+
+  if (module.stylesheet) {
+    registerStylesheet(module.stylesheet)
+  }
+
+  return module
+}

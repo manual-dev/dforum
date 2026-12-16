@@ -1,21 +1,26 @@
 import removeTrailingSlashes from './removeTrailingSlashes.jsx'
 
 import appRoutes from '../../app/routes.jsx'
+import { httpHandler as scriptHandler } from '../scripts/index.jsx'
+import { httpHandler as stylesheetHandler } from '../stylesheets/index.jsx'
 import {
-  scriptHandler,
-  stylesheetHandler,
-  viewHandler
-} from '../handlers/index.jsx'
-import { NotFound } from '../views/index.jsx'
+  getView,
+  httpHandler as viewHandler,
+  registerView
+} from '../views/index.jsx'
+
+for (const [pathname, View] of Object.entries(appRoutes)) {
+  registerView(pathname, View)
+}
 
 const viewRoutes = Object.fromEntries(
-  Object.entries(appRoutes).map(([pathname, route]) => [
+  Object.entries(appRoutes).map(([pathname, View]) => [
     pathname,
     {
       handler: viewHandler,
-      View: route,
-      scripts: route.scripts,
-      styles: route.stylesheets
+      View: getView(pathname),
+      scripts: View.scripts,
+      styles: View.stylesheets
     }
   ])
 )
@@ -26,7 +31,7 @@ const routeDefinitions = {
   ...viewRoutes,
   '/*': {
     handler: viewHandler,
-    View: NotFound,
+    View: getView(),
     scripts: [],
     styles: []
   }

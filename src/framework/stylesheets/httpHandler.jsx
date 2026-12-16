@@ -1,11 +1,11 @@
 import {
-  getContext,
   CACHE_CONTROL,
+  getContext,
   HTTP_HEADER,
   HTTP_STATUS,
   MIME_TYPE
 } from '../http/index.jsx'
-import { getStylesheet } from '../stylesheets/index.jsx'
+import { getStylesheet } from './registry.js'
 
 export default function stylesheetHandler() {
   const { response, params } = getContext()

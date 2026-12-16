@@ -1,11 +1,11 @@
 import {
-  getContext,
   CACHE_CONTROL,
+  getContext,
   HTTP_HEADER,
   HTTP_STATUS,
   MIME_TYPE
 } from '../http/index.jsx'
-import { getScript } from '../scripts/index.jsx'
+import { getScript } from './registry.js'
 
 export default function scriptHandler() {
   const { response, params } = getContext()
