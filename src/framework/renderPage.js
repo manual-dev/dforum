@@ -1,14 +1,12 @@
-export default function renderPage({
-  url,
-  router,
-  documentTemplate,
-  views
-}) {
+import { renderToString } from './jsx.js'
+
+export default function renderPage({ url, router, Document, views }) {
   const route = router(url)
   const viewName = route?.page ?? 'NotFound'
+  const View = views[viewName]
 
   return {
     status: route ? 200 : 404,
-    html: documentTemplate.replace('<!-- view -->', views[viewName])
+    html: renderToString(Document({ children: View() }))
   }
 }
