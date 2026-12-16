@@ -1,8 +1,8 @@
 export {
   getBrowserModule,
-  getScript,
+  getBrowserScript,
   registerBrowserModule,
-  registerScript
+  registerBrowserScript
 } from './registry.js'
 export { default as httpHandler } from './httpHandler.jsx'
 export {

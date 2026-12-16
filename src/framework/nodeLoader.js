@@ -1,11 +1,11 @@
 import transformBrowserScript, {
   getBrowserScriptForView
-} from './scripts/transform.js'
+} from './browser-scripts/transform.js'
 import transformStylesheet, {
   getStylesheetForView
 } from './stylesheets/transform.js'
 import transformView from './views/transform.js'
-import { getBrowserModule } from './scripts/registry.js'
+import { getBrowserModule } from './browser-scripts/registry.js'
 
 import { transformSync } from 'esbuild'
 import { registerHooks } from 'node:module'
@@ -61,13 +61,15 @@ registerHooks({
       return loaded
     }
 
-    const module = transformView({
-      url,
-      source: loaded.source.toString(),
-      transformJavaScript,
-      getBrowserScriptForView,
-      getStylesheetForView
-    })
+    const source = loaded.source.toString()
+    const module =
+      transformView({
+        url,
+        source,
+        transformJavaScript,
+        getBrowserScriptForView,
+        getStylesheetForView
+      }) ?? transformJavaScript(source)
 
     return { ...loaded, source: module.javascript }
   }

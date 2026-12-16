@@ -1,6 +1,10 @@
 import style from './style.css'
 
-export default function Document({ children, scripts, styles }) {
+export default function Document({
+  children,
+  browserScripts,
+  styles
+}) {
   return (
     <html lang='en'>
       <head>
@@ -29,7 +33,7 @@ export default function Document({ children, scripts, styles }) {
         >
           {children}
         </main>
-        {scripts.map((src) => (
+        {browserScripts.map((src) => (
           <script
             type='module'
             src={src}

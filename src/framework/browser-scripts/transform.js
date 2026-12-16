@@ -1,7 +1,7 @@
 import {
   getBrowserFile,
   registerBrowserModule,
-  registerScript
+  registerBrowserScript
 } from './registry.js'
 
 import { buildSync } from 'esbuild'
@@ -10,41 +10,22 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const browserHandler =
-  /export\s+(?:async\s+)?function\s+([\w$]+)\s*\(/gu
-const browserArrowHandler =
-  /export\s+(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)/gu
+const directory = path.dirname(fileURLToPath(import.meta.url))
 
-const frameworkDirectory = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../'
-)
+function getHandlers(file) {
+  const result = buildSync({
+    entryPoints: [file],
+    bundle: false,
+    format: 'esm',
+    platform: 'browser',
+    write: false,
+    metafile: true
+  })
+  const output = Object.values(result.metafile.outputs).find(
+    (output) => output.entryPoint
+  )
 
-const serverDirectories = [
-  'handlers',
-  'jsx',
-  'http',
-  'router',
-  'scripts',
-  'stylesheets',
-  'views'
-].map((directory) => path.join(frameworkDirectory, `${directory}/*`))
-
-const serverFiles = [
-  path.join(frameworkDirectory, 'index.jsx'),
-  path.join(frameworkDirectory, 'nodeLoader.js'),
-  '*routes.jsx',
-  '*server.jsx',
-  '*.server.jsx'
-]
-
-function getHandlers(file, source) {
-  const handlers = [
-    ...source.matchAll(browserHandler),
-    ...source.matchAll(browserArrowHandler)
-  ].sort((left, right) => left.index - right.index)
-
-  return handlers.map(([, name]) => {
+  return output.exports.map((name) => {
     const id = createHash('sha256')
       .update(JSON.stringify([file, name]))
       .digest('base64url')
@@ -69,8 +50,8 @@ function createBrowserEntry(file, handlers) {
   }
 
   const runtime = path.join(
-    frameworkDirectory,
-    'browser/registerHandlers.jsx'
+    directory,
+    'builtins/registerHandlers.jsx'
   )
 
   const methods = handlers.map(
@@ -93,7 +74,7 @@ export default function transformBrowserScript(viewUrl) {
   }
 
   const source = readFileSync(file, 'utf8')
-  const handlers = getHandlers(file, source)
+  const handlers = getHandlers(file)
 
   registerBrowserModule(file, createBrowserModule(handlers))
 
@@ -108,41 +89,23 @@ export default function transformBrowserScript(viewUrl) {
     platform: 'browser',
     outdir: 'memory',
     entryNames: '[hash]',
-    write: false,
-    metafile: true,
-    external: [
-      ...serverDirectories,
-      '#http',
-      '#jsx/jsx-runtime',
-      'node:*',
-      ...serverFiles
-    ]
+    write: false
   })
-
-  const externalImport = Object.values(result.metafile.outputs)
-    .flatMap((output) => output.imports)
-    .find((item) => item.external)
-
-  if (externalImport) {
-    throw new Error(
-      `${externalImport.path} is a server module and cannot be imported by a browser script.`
-    )
-  }
 
   const output = result.outputFiles.find((file) =>
     file.path.endsWith('.js')
   )
 
   const id = path.basename(output.path, '.js')
-  const script = {
+  const browserScript = {
     id,
     href: `/public/script?id=${encodeURIComponent(id)}`,
     content: output.text
   }
 
-  registerScript(script)
+  registerBrowserScript(browserScript)
 
-  return script
+  return browserScript
 }
 
 export function getBrowserScriptForView(viewUrl) {

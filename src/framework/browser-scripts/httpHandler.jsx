@@ -1,4 +1,4 @@
-import { getScript } from './registry.js'
+import { getBrowserScript } from './registry.js'
 
 import {
   CACHE_CONTROL,
@@ -8,16 +8,16 @@ import {
   MIME_TYPE
 } from '../http/index.jsx'
 
-export default function scriptHandler() {
+export default function browserScriptHandler() {
   const { response, params } = getContext()
-  const script = getScript(params.id)
+  const browserScript = getBrowserScript(params.id)
 
-  if (!script) {
+  if (!browserScript) {
     response.writeHead(HTTP_STATUS.NOT_FOUND, {
       [HTTP_HEADER.CONTENT_TYPE]: MIME_TYPE.PLAIN_TEXT
     })
 
-    response.end('script not found')
+    response.end('browser script not found')
 
     return
   }
@@ -27,5 +27,5 @@ export default function scriptHandler() {
     [HTTP_HEADER.CONTENT_TYPE]: MIME_TYPE.JAVASCRIPT
   })
 
-  response.end(script.content)
+  response.end(browserScript.content)
 }

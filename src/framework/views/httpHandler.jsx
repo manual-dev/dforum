@@ -13,7 +13,7 @@ export default function viewHandler() {
     request,
     response,
     View,
-    scripts: viewScripts,
+    browserScripts: viewBrowserScripts,
     styles: viewStyles
   } = getContext()
 
@@ -29,7 +29,10 @@ export default function viewHandler() {
   }
 
   const page = View()
-  const scripts = [...Document.scripts, ...viewScripts]
+  const browserScripts = [
+    ...Document.browserScripts,
+    ...viewBrowserScripts
+  ]
   const styles = [...Document.stylesheets, ...viewStyles]
 
   response.writeHead(response.statusCode || HTTP_STATUS.OK, {
@@ -37,6 +40,8 @@ export default function viewHandler() {
   })
 
   response.end(
-    renderToString(Document({ children: page, scripts, styles }))
+    renderToString(
+      Document({ children: page, browserScripts, styles })
+    )
   )
 }

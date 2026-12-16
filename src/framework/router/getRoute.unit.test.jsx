@@ -13,7 +13,7 @@ test('returns the home view route', () => {
 test('normalizes a trailing slash before matching a path and query', () => {
   const route = getRoute('/public/script/?id=abc123')
 
-  assert.equal(route.handler.name, 'scriptHandler')
+  assert.equal(route.handler.name, 'browserScriptHandler')
   assert.deepEqual(route.params, { id: 'abc123' })
 })
 
