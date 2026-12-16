@@ -1,4 +1,6 @@
-export default function Document({ children }) {
+import style from './style.css'
+
+export default function Document({ children, styles }) {
   return (
     <html lang='en'>
       <head>
@@ -12,9 +14,21 @@ export default function Document({ children }) {
           rel='stylesheet'
           href='/public/style.css'
         />
+        {styles.map((href) => (
+          <link
+            rel='stylesheet'
+            href={href}
+            key={href}
+          />
+        ))}
       </head>
       <body>
-        <main id='main'>{children}</main>
+        <main
+          id='main'
+          className={style.main}
+        >
+          {children}
+        </main>
       </body>
     </html>
   )

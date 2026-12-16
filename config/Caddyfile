@@ -1,4 +1,8 @@
 http://127.0.0.1:3030 {
+	handle /public/generated/* {
+		reverse_proxy 127.0.0.1:3031
+	}
+
 	handle_path /public/* {
 		root * ./src/app/public
 		file_server

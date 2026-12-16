@@ -7,4 +7,30 @@ test('home page renders with its stylesheet', async ({ page }) => {
   await expect(
     page.getByRole('heading', { level: 1, name: 'dforum' })
   ).toBeVisible()
+
+  const stylesheets = await page
+    .locator('link[rel="stylesheet"]')
+    .evaluateAll((links) =>
+      links
+        .map((link) => link.href)
+        .filter((href) => href.includes('/public/generated/'))
+    )
+
+  expect(stylesheets).toHaveLength(2)
+
+  for (const href of stylesheets) {
+    expect(href.includes('/public/generated/')).toBe(true)
+    expect(href.endsWith('.css')).toBe(true)
+
+    const stylesheet = await page.request.get(href)
+
+    expect(stylesheet.status()).toBe(200)
+    expect(stylesheet.headers()['cache-control']).toContain(
+      'immutable'
+    )
+  }
+
+  const pageStylesheet = await page.request.get(stylesheets[1])
+
+  expect(await pageStylesheet.text()).toContain('.style_title')
 })
