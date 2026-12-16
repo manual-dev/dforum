@@ -3,7 +3,13 @@ import { getContext } from '../http/requestContext.jsx'
 import { renderToString } from '../jsx/index.jsx'
 
 export default function viewHandler() {
-  const { request, response, View, styles: viewStyles } = getContext()
+  const {
+    request,
+    response,
+    View,
+    scripts: viewScripts,
+    styles: viewStyles
+  } = getContext()
 
   if (request.method !== 'GET') {
     response.writeHead(405, {
@@ -17,11 +23,14 @@ export default function viewHandler() {
   }
 
   const page = View()
+  const scripts = [...Document.scripts, ...viewScripts]
   const styles = [...Document.stylesheets, ...viewStyles]
 
   response.writeHead(response.statusCode || 200, {
     'Content-Type': 'text/html; charset=utf-8'
   })
 
-  response.end(renderToString(Document({ children: page, styles })))
+  response.end(
+    renderToString(Document({ children: page, scripts, styles }))
+  )
 }

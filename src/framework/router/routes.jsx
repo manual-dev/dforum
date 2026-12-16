@@ -1,5 +1,9 @@
 import appRoutes from '../../app/routes.jsx'
-import { stylesheetHandler, viewHandler } from '../handlers/index.jsx'
+import {
+  scriptHandler,
+  stylesheetHandler,
+  viewHandler
+} from '../handlers/index.jsx'
 import { NotFound } from '../views/index.jsx'
 
 const viewRoutes = Object.fromEntries(
@@ -8,6 +12,7 @@ const viewRoutes = Object.fromEntries(
     {
       handler: viewHandler,
       View: route,
+      scripts: route.scripts,
       styles: route.stylesheets
     }
   ])
@@ -15,10 +20,12 @@ const viewRoutes = Object.fromEntries(
 
 export default {
   '/public/stylesheet?id=:id': { handler: stylesheetHandler },
+  '/public/script?id=:id': { handler: scriptHandler },
   ...viewRoutes,
   '/*': {
     handler: viewHandler,
     View: NotFound,
+    scripts: [],
     styles: []
   }
 }

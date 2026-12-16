@@ -1,12 +1,34 @@
 import { expect, test } from '@playwright/test'
 
-test('home page renders with its stylesheet', async ({ page }) => {
+test('home page loads its stylesheets and browser script', async ({
+  page
+}) => {
   const response = await page.goto('/')
 
   expect(response?.status()).toBe(200)
   await expect(
     page.getByRole('heading', { level: 1, name: 'dforum' })
   ).toBeVisible()
+
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-browser',
+    'ready'
+  )
+
+  const scriptUrl = await page
+    .locator('script[type="module"]')
+    .getAttribute('src')
+
+  expect(scriptUrl).toContain('/public/script?id=')
+
+  const script = await page.request.get(scriptUrl)
+
+  expect(script.status()).toBe(200)
+  expect(script.headers()['content-type']).toContain(
+    'text/javascript'
+  )
+
+  expect(script.headers()['cache-control']).toContain('immutable')
 
   const stylesheets = await page
     .locator('link[rel="stylesheet"]')

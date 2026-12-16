@@ -1,6 +1,8 @@
+import { registerScript } from './scripts/registry.js'
 import { registerStylesheet } from './stylesheets/registry.js'
 
 import { buildSync, transformSync } from 'esbuild'
+import { existsSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,7 +12,12 @@ const stylesheetImport =
   /(?:from\s*|import\s*)['"]([^'"]+\.css)['"]/gu
 const defaultFunctionExport =
   /export\s+default\s+function\s+([\w$]+)/u
+const frameworkDirectory = path.dirname(
+  fileURLToPath(import.meta.url)
+)
+
 const stylesheetModules = new Map()
+const scriptModules = new Map()
 
 function transformJavaScript(source) {
   return {
@@ -78,6 +85,67 @@ function transformStylesheet(url) {
   return module
 }
 
+function transformBrowserScript(url) {
+  const file = path.join(
+    path.dirname(fileURLToPath(url)),
+    'browser.jsx'
+  )
+
+  if (!existsSync(file)) {
+    return undefined
+  }
+
+  if (scriptModules.has(file)) {
+    return scriptModules.get(file)
+  }
+
+  const result = buildSync({
+    entryPoints: [file],
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    outdir: 'memory',
+    entryNames: '[hash]',
+    write: false,
+    metafile: true,
+    external: [
+      `${frameworkDirectory}/*`,
+      '#*',
+      'node:*',
+      '*index.jsx',
+      '*routes.jsx',
+      '*server.jsx',
+      '*.server.jsx'
+    ]
+  })
+
+  const externalImport = Object.values(result.metafile.outputs)
+    .flatMap((output) => output.imports)
+    .find((item) => item.external)
+
+  if (externalImport) {
+    throw new Error(
+      `${externalImport.path} is a server module and cannot be imported by a browser script.`
+    )
+  }
+
+  const output = result.outputFiles.find((file) =>
+    file.path.endsWith('.js')
+  )
+
+  const id = path.basename(output.path, '.js')
+  const script = {
+    id,
+    href: `/public/script?id=${encodeURIComponent(id)}`,
+    content: output.text
+  }
+
+  scriptModules.set(file, script)
+  registerScript(script)
+
+  return script
+}
+
 function transformView(url, source) {
   const hrefs = [...source.matchAll(stylesheetImport)]
     .map(([, specifier]) => {
@@ -89,8 +157,11 @@ function transformView(url, source) {
 
   const module = transformJavaScript(source)
   const defaultFunction = source.match(defaultFunctionExport)?.[1]
+  const browserScript = defaultFunction
+    ? transformBrowserScript(url)
+    : undefined
   const metadata = defaultFunction
-    ? `${defaultFunction}.stylesheets = ${JSON.stringify(hrefs)};`
+    ? `${defaultFunction}.scripts = ${JSON.stringify(browserScript ? [browserScript.href] : [])};\n${defaultFunction}.stylesheets = ${JSON.stringify(hrefs)};`
     : ''
 
   return {
