@@ -1,26 +1,29 @@
+import Document from '../../app/Document/index.jsx'
+import NotFound from '../../app/Document/NotFound/index.jsx'
+import appRoutes from '../../app/routes.jsx'
 import { renderToString } from '../jsx/render.jsx'
+import createRouter from '../routing/createRouter.jsx'
 
-export default function createViewHandler({
-  router,
-  Document,
-  NotFound
-}) {
-  return function handleView(request, response) {
-    if (request.method !== 'GET') {
-      return false
-    }
+const router = createRouter(appRoutes)
 
-    const url = new URL(request.url ?? '/', 'http://localhost')
-    const route = router(url)
-    const Component = route?.page ?? NotFound
-    const page = Component({ url, route })
-
-    response.writeHead(route ? 200 : 404, {
-      'Content-Type': 'text/html; charset=utf-8'
+export default function handleView(request, response, url) {
+  if (request.method !== 'GET') {
+    response.writeHead(405, {
+      Allow: 'GET',
+      'Content-Type': 'text/plain; charset=utf-8'
     })
 
-    response.end(renderToString(Document({ children: page })))
+    response.end('Method not allowed')
 
-    return true
+    return
   }
+
+  const View = router(url)
+  const page = (View ?? NotFound)({ request })
+
+  response.writeHead(View ? 200 : 404, {
+    'Content-Type': 'text/html; charset=utf-8'
+  })
+
+  response.end(renderToString(Document({ children: page })))
 }
