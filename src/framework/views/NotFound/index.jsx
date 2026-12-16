@@ -1,4 +1,8 @@
+import { getContext } from '#http'
+
 export default function NotFound() {
+  getContext().response.statusCode = 404
+
   return (
     <>
       <h1>page not found</h1>

@@ -1,9 +1,16 @@
+import { registerStylesheet } from './stylesheets/registry.js'
+
 import { buildSync, transformSync } from 'esbuild'
 import { registerHooks } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const stylesheets = new Map()
+// WHY: good lord is this ugly but it has to work for now
+const stylesheetImport =
+  /(?:from\s*|import\s*)['"]([^'"]+\.css)['"]/gu
+const defaultFunctionExport =
+  /export\s+default\s+function\s+([\w$]+)/u
+const stylesheetModules = new Map()
 
 function transformJavaScript(source) {
   return {
@@ -17,6 +24,10 @@ function transformJavaScript(source) {
 }
 
 function transformStylesheet(url) {
+  if (stylesheetModules.has(url)) {
+    return stylesheetModules.get(url)
+  }
+
   const file = fileURLToPath(url)
   const result = buildSync({
     stdin: {
@@ -40,18 +51,50 @@ function transformStylesheet(url) {
   const stylesheetId = stylesheet
     ? path.basename(stylesheet.path, '.css')
     : undefined
+  const stylesheetHref = stylesheetId
+    ? `/public/stylesheet?id=${encodeURIComponent(stylesheetId)}`
+    : undefined
+  const javascript = result.outputFiles.find((file) =>
+    file.path.endsWith('.js')
+  ).text
 
-  return {
-    javascript: result.outputFiles.find((file) =>
-      file.path.endsWith('.js')
-    ).text,
+  const module = {
+    javascript: `${javascript}\nexport const href = ${JSON.stringify(stylesheetHref)};`,
     stylesheet: stylesheet
       ? {
           content: stylesheet.text,
           id: stylesheetId,
-          href: `/public/stylesheet?id=${encodeURIComponent(stylesheetId)}`
+          href: stylesheetHref
         }
       : undefined
+  }
+
+  stylesheetModules.set(url, module)
+
+  if (module.stylesheet) {
+    registerStylesheet(module.stylesheet)
+  }
+
+  return module
+}
+
+function transformView(url, source) {
+  const hrefs = [...source.matchAll(stylesheetImport)]
+    .map(([, specifier]) => {
+      const stylesheetUrl = new URL(specifier, url).href
+
+      return transformStylesheet(stylesheetUrl).stylesheet?.href
+    })
+    .filter(Boolean)
+
+  const module = transformJavaScript(source)
+  const defaultFunction = source.match(defaultFunctionExport)?.[1]
+  const metadata = defaultFunction
+    ? `${defaultFunction}.stylesheets = ${JSON.stringify(hrefs)};`
+    : ''
+
+  return {
+    javascript: `${module.javascript}\n${metadata}`
   }
 }
 
@@ -59,8 +102,6 @@ registerHooks({
   load(url, context, nextLoad) {
     if (url.endsWith('.css')) {
       const module = transformStylesheet(url)
-
-      stylesheets.set(url, module.stylesheet)
 
       return {
         format: 'module',
@@ -79,7 +120,7 @@ registerHooks({
       return loaded
     }
 
-    const module = transformJavaScript(loaded.source.toString())
+    const module = transformView(url, loaded.source.toString())
 
     return { ...loaded, source: module.javascript }
   }

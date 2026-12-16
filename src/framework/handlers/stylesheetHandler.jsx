@@ -1,15 +1,9 @@
 import { getContext } from '../http/requestContext.jsx'
-import { stylesheets } from '../nodeLoader.js'
-
-const stylesheetById = new Map(
-  [...stylesheets.values()]
-    .filter(Boolean)
-    .map((stylesheet) => [stylesheet.id, stylesheet])
-)
+import { getStylesheet } from '../stylesheets/index.jsx'
 
 export default function stylesheetHandler() {
   const { response, params } = getContext()
-  const stylesheet = stylesheetById.get(params.id)
+  const stylesheet = getStylesheet(params.id)
 
   if (!stylesheet) {
     response.writeHead(404, {

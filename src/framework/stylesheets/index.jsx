@@ -1,1 +1,1 @@
-export { default as getViewStyles } from './viewStyles.jsx'
+export { getStylesheet, registerStylesheet } from './registry.js'
