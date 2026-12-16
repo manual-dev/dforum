@@ -16,4 +16,4 @@ stop_server() {
 }
 
 trap stop_server EXIT INT TERM
-bin/caddy run --config src/framework/caddy/Caddyfile
+bin/caddy run --config config/Caddyfile

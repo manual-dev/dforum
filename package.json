@@ -10,7 +10,7 @@
     "start": "sh scripts/start.sh",
     "test": "node --import ./src/framework/registerJsx.js --test $(find src -name '*.unit.test.js' -o -name '*.unit.test.jsx')",
     "smoke": "sh scripts/smoke.sh",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --config config/playwright.config.js"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
