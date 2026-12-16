@@ -1,5 +1,6 @@
 import {
   getBrowserFile,
+  getBrowserModule,
   registerBrowserModule,
   registerBrowserScript
 } from './registry.js'
@@ -66,7 +67,7 @@ function createBrowserEntry(file, handlers) {
   `
 }
 
-export default function transformBrowserScript(viewUrl) {
+function buildBrowserScript(viewUrl) {
   const file = getBrowserFile(viewUrl)
 
   if (!file) {
@@ -109,5 +110,22 @@ export default function transformBrowserScript(viewUrl) {
 }
 
 export function getBrowserScriptForView(viewUrl) {
-  return transformBrowserScript(viewUrl)
+  return buildBrowserScript(viewUrl)
+}
+
+export default function loadBrowserScript(url, context, nextLoad) {
+  const file = fileURLToPath(url)
+
+  let source = getBrowserModule(file)
+
+  if (!source) {
+    buildBrowserScript(new URL('./index.jsx', url).href)
+    source = getBrowserModule(file)
+  }
+
+  return {
+    format: 'module',
+    shortCircuit: true,
+    source
+  }
 }

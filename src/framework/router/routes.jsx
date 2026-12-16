@@ -1,11 +1,11 @@
 import removeTrailingSlashes from './removeTrailingSlashes.jsx'
 
 import appRoutes from '../../app/routes.jsx'
-import { httpHandler as browserScriptHandler } from '../browser-scripts/index.jsx'
-import { httpHandler as stylesheetHandler } from '../stylesheets/index.jsx'
+import { handler as browserScriptHandler } from '../browser-scripts/index.jsx'
+import { handler as stylesheetHandler } from '../stylesheets/index.jsx'
 import {
   getView,
-  httpHandler as viewHandler,
+  handler as viewHandler,
   registerView
 } from '../views/index.jsx'
 

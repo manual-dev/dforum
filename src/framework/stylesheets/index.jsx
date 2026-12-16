@@ -1,6 +1,6 @@
 export { getStylesheet, registerStylesheet } from './registry.js'
-export { default as httpHandler } from './httpHandler.jsx'
+export { default as handler } from './handler.jsx'
 export {
-  default as transformStylesheet,
+  default as loadStylesheet,
   getStylesheetForView
-} from './transform.js'
+} from './loader.js'

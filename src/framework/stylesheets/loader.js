@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const stylesheetModules = new Map()
 
-export default function transformStylesheet(url) {
+function buildStylesheet(url) {
   if (stylesheetModules.has(url)) {
     return stylesheetModules.get(url)
   }
@@ -68,6 +68,15 @@ export function getStylesheetForView(viewUrl) {
     return undefined
   }
 
-  return transformStylesheet(pathToFileURL(file).href).stylesheet
-    ?.href
+  return buildStylesheet(pathToFileURL(file).href).stylesheet?.href
+}
+
+export default function loadStylesheet(url, context, nextLoad) {
+  const module = buildStylesheet(url)
+
+  return {
+    format: 'module',
+    shortCircuit: true,
+    source: module.javascript
+  }
 }

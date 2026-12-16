@@ -4,8 +4,8 @@ export {
   registerBrowserModule,
   registerBrowserScript
 } from './registry.js'
-export { default as httpHandler } from './httpHandler.jsx'
+export { default as handler } from './handler.jsx'
 export {
-  default as transformBrowserScript,
+  default as loadBrowserScript,
   getBrowserScriptForView
-} from './transform.js'
+} from './loader.js'
