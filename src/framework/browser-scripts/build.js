@@ -5,10 +5,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const directory = path.dirname(fileURLToPath(import.meta.url))
-const frameworkScript = path.resolve(directory, 'framework.js')
+const frameworkScript = path.resolve(directory, 'modules/index.js')
 const browserScripts = new Map()
 
-function buildBrowserScript(file) {
+function buildBrowserScript(file, entryNames = '[hash]') {
   const entry = path.resolve(file)
   const cached = browserScripts.get(entry)
 
@@ -22,7 +22,7 @@ function buildBrowserScript(file) {
     format: 'esm',
     platform: 'browser',
     outdir: 'memory',
-    entryNames: '[hash]',
+    entryNames,
     write: false
   })
 
@@ -40,9 +40,9 @@ function buildBrowserScript(file) {
 }
 
 export function buildViewBrowserScripts(files) {
-  return [...new Set(files)].map(buildBrowserScript)
+  return [...new Set(files)].map((file) => buildBrowserScript(file))
 }
 
 export function getFrameworkBrowserScript() {
-  return buildBrowserScript(frameworkScript)
+  return buildBrowserScript(frameworkScript, 'framework-[hash]')
 }
