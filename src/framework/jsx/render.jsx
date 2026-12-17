@@ -31,6 +31,10 @@ export function jsx(type, properties = {}, key) {
   delete elementProperties.key
 
   if (typeof type === 'function') {
+    if (type.browserFile) {
+      getContext().browserFiles.add(type.browserFile)
+    }
+
     return type(elementProperties)
   }
 
@@ -38,7 +42,6 @@ export function jsx(type, properties = {}, key) {
     return elementProperties.children
   }
 
-  const events = []
   const attributes = Object.entries(elementProperties)
     .filter(
       ([name, value]) =>
@@ -61,34 +64,13 @@ export function jsx(type, properties = {}, key) {
         return ` action="${escapeHTML(getApiHref(apiScope, value))}"`
       }
 
-      if (name.startsWith('on')) {
-        if (typeof value !== 'function' || !value.name) {
-          throw new TypeError(
-            `${name} requires a named function in the view module.`
-          )
-        }
-
-        const context = getContext()
-
-        context.browserHandlers.add(value.name)
-        events.push(
-          `${name.slice(2).toLowerCase()}:${context.browserScope}/${value.name}`
-        )
-
-        return ''
-      }
-
       return value === true
         ? ` ${name}`
         : ` ${name}="${escapeHTML(value)}"`
     })
     .join('')
 
-  const eventHandlers = events.length
-    ? ` data-on="${escapeHTML(events.join(' '))}"`
-    : ''
-
-  const openingTag = `<${type}${attributes}${eventHandlers}>`
+  const openingTag = `<${type}${attributes}>`
 
   return {
     [html]: voidElements.has(type)

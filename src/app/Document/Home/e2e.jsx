@@ -14,7 +14,7 @@ test('home page loads assets and dispatches browser events', async ({
     .locator('script[type="module"]')
     .getAttribute('src')
 
-  expect(scriptUrl).toContain('/public/script?id=')
+  expect(scriptUrl).toContain('/public/script/')
 
   const script = await page.request.get(scriptUrl)
 

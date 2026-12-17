@@ -1,5 +1,5 @@
 http://127.0.0.1:3030 {
-	@frameworkAssets path /public/stylesheet /public/script
+	@frameworkAssets path /public/stylesheet /public/script/*
 	handle @frameworkAssets {
 		reverse_proxy 127.0.0.1:3031
 	}

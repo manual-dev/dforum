@@ -1,5 +1,8 @@
 import Document from '../../app/Document/index.jsx'
-import { buildViewBrowserScript } from '../browser-scripts/index.jsx'
+import {
+  buildViewBrowserScripts,
+  getFrameworkBrowserScript
+} from '../browser-scripts/index.jsx'
 import {
   getContext,
   HTTP_HEADER,
@@ -9,15 +12,9 @@ import {
 } from '../http/index.jsx'
 import { renderToString } from '../jsx/index.jsx'
 
-export default async function viewHandler() {
+export default function viewHandler() {
   const context = getContext()
-  const {
-    request,
-    response,
-    View,
-    browserScripts: viewBrowserScripts,
-    styles: viewStyles
-  } = context
+  const { request, response, View, styles: viewStyles } = context
 
   if (request.method !== HTTP_METHOD.GET) {
     response.writeHead(HTTP_STATUS.METHOD_NOT_ALLOWED, {
@@ -32,20 +29,16 @@ export default async function viewHandler() {
 
   context.subscriptions = new Set()
   context.apiScope = View.apiScope
-  context.browserScope = View.browserScope
-  context.browserHandlers = new Set()
+  context.browserFiles = new Set()
+
+  if (View.browserFile) {
+    context.browserFiles.add(View.browserFile)
+  }
 
   const page = View()
-  const browserScript = await buildViewBrowserScript({
-    file: View.browserFile,
-    scope: View.browserScope,
-    handlers: [...context.browserHandlers],
-    source: View.browserSource
-  })
-
-  const browserScripts = [
-    ...viewBrowserScripts,
-    ...(browserScript ? [browserScript.href] : [])
+  const scripts = [
+    getFrameworkBrowserScript(),
+    ...buildViewBrowserScripts([...context.browserFiles])
   ]
   const styles = [...Document.stylesheets, ...viewStyles]
 
@@ -57,7 +50,7 @@ export default async function viewHandler() {
     renderToString(
       Document({
         children: page,
-        browserScripts,
+        browserScripts: scripts,
         styles,
         liveTopics: context.subscriptions
       })

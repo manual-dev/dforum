@@ -1,7 +1,7 @@
-import { prepareView } from '../browser-scripts/prepareView.js'
 import scanForModules from '../scanForModules.js'
 import { getStylesheetForView } from '../stylesheets/loader.js'
 import { transformSync } from 'esbuild'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -21,22 +21,26 @@ export default function loadView(url, context, nextLoad) {
     return loaded
   }
 
-  let source = loaded.source.toString()
+  const source = loaded.source.toString()
 
   const file = fileURLToPath(url)
   const viewName = viewNames.get(path.resolve(file))
 
-  let browserSource
+  let browserFile
   let stylesheets = []
   let scope
 
   if (viewName) {
-    const prepared = prepareView(source)
-
-    source = prepared.serverSource
-    browserSource = prepared.browserSource
-
     const stylesheet = getStylesheetForView(url)
+
+    const colocatedBrowserFile = path.resolve(
+      path.dirname(file),
+      'browser.js'
+    )
+
+    browserFile = existsSync(colocatedBrowserFile)
+      ? colocatedBrowserFile
+      : undefined
 
     stylesheets = stylesheet ? [stylesheet] : []
     scope = path
@@ -53,7 +57,11 @@ export default function loadView(url, context, nextLoad) {
   }).code
 
   if (viewName) {
-    javascript += `\n${viewName}.stylesheets = ${JSON.stringify(stylesheets)};\n${viewName}.apiScope = ${JSON.stringify(scope)};\n${viewName}.browserScope = ${JSON.stringify(scope)};\n${viewName}.browserFile = ${JSON.stringify(file)};\n${viewName}.browserSource = ${JSON.stringify(browserSource)};`
+    javascript += `\n${viewName}.stylesheets = ${JSON.stringify(stylesheets)};\n${viewName}.apiScope = ${JSON.stringify(scope)};`
+
+    if (browserFile) {
+      javascript += `\n${viewName}.browserFile = ${JSON.stringify(browserFile)};`
+    }
   }
 
   return { ...loaded, source: javascript }

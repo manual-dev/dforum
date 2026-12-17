@@ -52,7 +52,7 @@ run with `npm start`.
 - [x] jsx runtime, fragments, nested values, boolean attributes, escaped text
 - [x] html attribute names, class and for stay literal, no react aliases
 - [x] void elements, input and link close without child tags
-- [x] event attributes, handler ids become data-on markers, functions never leak into html
+- [x] browser scripts, colocated browser.js files use plain dom listeners
 - [x] escaping, text and attributes escape ampersands quotes and angle brackets
 - [x] fragments and arrays, nested view results add no wrapper nodes
 - [ ] aria values, preserve explicit false while omitting other false attributes
@@ -157,6 +157,7 @@ run with `npm start`.
 - [x] separate smoke script, quick checks stay outside the test runner
 - [x] memory-only esbuild output, server stays native node, browser and css only bundled
 - [x] hashed browser output, no generated build directory
+- [x] page browser entries, each nested browser.js gets its own bundle and id
 - [x] caddy routes dynamic framework assets to node, public files stay static
 - [ ] local https, caddy certificate for loopback, no system trust changes at startup
 - [x] app and framework watch paths, node restarts when either changes
@@ -165,7 +166,7 @@ run with `npm start`.
 - [ ] typed source analysis, resolve view imports, event exports and form targets
 - [ ] view analysis, collect icons api imports and browser handlers once
 - [ ] incremental app builds, rebuild the same graph without restarting node
-- [x] module boundaries, reject server imports from browser code
+- [ ] browser module checks, catch server imports before the browser build
 - [ ] generated css declarations, editor completion and go to definition
 - [ ] generated asset declarations, imported files have editor-known url types
 - [ ] asset manifest, route modules, asset graph, preload links and response metadata

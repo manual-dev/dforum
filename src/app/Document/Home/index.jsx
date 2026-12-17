@@ -1,13 +1,5 @@
 import css from './style'
 
-import confetti from 'canvas-confetti'
-
-function party() {
-  confetti()
-  console.log('party!')
-  document.documentElement.dataset.party = 'ready'
-}
-
 export default function Home() {
   return (
     <>
@@ -22,7 +14,10 @@ export default function Home() {
       <p>
         <a href='/database'>try the database</a>
       </p>
-      <button onclick={party}>Party!</button>
+      <button id='party'>Party!</button>
+      Markdown preview:
+      <textarea id='text' />
+      <div id='preview' />
     </>
   )
 }
