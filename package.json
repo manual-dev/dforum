@@ -6,7 +6,8 @@
   "imports": {
     "#http": "./src/framework/http/requestContext.jsx",
     "#live": "./src/framework/live/index.jsx",
-    "#jsx/jsx-runtime": "./src/framework/jsx/runtime.jsx"
+    "#jsx/jsx-runtime": "./src/framework/jsx/runtime.jsx",
+    "#database": "./src/framework/database/index.jsx"
   },
   "scripts": {
     "start": "sh scripts/start.sh",

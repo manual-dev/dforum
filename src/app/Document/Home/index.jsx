@@ -12,6 +12,9 @@ export default function Home() {
       <p>
         <a href='/live'>try live updates</a>
       </p>
+      <p>
+        <a href='/database'>try the database</a>
+      </p>
       <button onclick={party}>Party!</button>
     </>
   )

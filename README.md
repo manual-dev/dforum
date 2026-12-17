@@ -136,9 +136,10 @@ run with `npm start`.
 - [ ] validation errors, return plain text to the form, preserve its values
 - [ ] referring page context, action gets the route and parameters that submitted it
 - [ ] internal response headers, remove timing and route details before sending to browser
-- [ ] sqlite connection, prepared statement cache, bound values and direct database access
+- [x] sqlite connection, cached statements, named params and direct database access
+- [x] sql modules, mode comment picks all get or run, bind params on each call
 - [ ] sqlite modes, wal enabled, persistent data directory, clean close on shutdown
-- [ ] migrations, ordered sql files, user version, rollback failed startup
+- [x] migrations, ordered sql files, user version, rollback failed startup
 - [ ] seed data, run only for a fresh database inside the migration transaction
 - [ ] isolated databases in tests, private database per run, snapshot between cases
 - [ ] sessions, hashed tokens, secure cookie, expiry and logout
