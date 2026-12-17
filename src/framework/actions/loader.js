@@ -1,35 +1,10 @@
 import getActionName from './getActionName.js'
-import { getActionFile, getActionModule } from './registry.js'
+import { getActionModule } from './registry.js'
 
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
-export function resolveActionImport(specifier, context, nextResolve) {
-  if (specifier !== './actions' || !context.parentURL) {
-    return nextResolve(specifier, context)
-  }
-
-  const file = getActionFile(context.parentURL)
-
-  if (!file) {
-    return nextResolve(specifier, context)
-  }
-
-  return {
-    url: `${pathToFileURL(file).href}?action-module`,
-    shortCircuit: true
-  }
-}
-
-export function loadActionModule(url, context, nextLoad) {
-  if (!url.endsWith('?action-module')) {
-    return nextLoad(url, context)
-  }
-
-  const actionUrl = new URL(url)
-
-  actionUrl.search = ''
-
-  const file = fileURLToPath(actionUrl)
+export default function loadActions(url) {
+  const file = fileURLToPath(new URL(`${url}.js`))
   const module = getActionModule(file)
 
   return {

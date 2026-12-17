@@ -1,5 +1,5 @@
 import { echo } from './actions'
-import style from './style.css'
+import css from './style'
 
 export default function Actions() {
   return (
@@ -9,7 +9,7 @@ export default function Actions() {
       <form
         action={echo}
         method='post'
-        class={style.form}
+        class={css.form}
       >
         <label>
           message

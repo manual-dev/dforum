@@ -122,8 +122,8 @@ export function getBuiltinBrowserScripts() {
   )
 }
 
-export default function loadBrowserScript(url, context, nextLoad) {
-  const file = fileURLToPath(url)
+export default function loadBrowserScript(url) {
+  const file = `${fileURLToPath(url)}.jsx`
 
   let source = getBrowserModule(file)
 

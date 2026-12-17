@@ -14,7 +14,7 @@ function buildStylesheet(url) {
   const file = fileURLToPath(url)
   const result = buildSync({
     stdin: {
-      contents: `import style from './${path.basename(file)}'; export default style`,
+      contents: "import css from './style.css'; export default css",
       resolveDir: path.dirname(file),
       sourcefile: 'style.jsx'
     },
@@ -71,8 +71,8 @@ export function getStylesheetForView(viewUrl) {
   return buildStylesheet(pathToFileURL(file).href).stylesheet?.href
 }
 
-export default function loadStylesheet(url, context, nextLoad) {
-  const module = buildStylesheet(url)
+export default function loadStylesheet(url) {
+  const module = buildStylesheet(`${url}.css`)
 
   return {
     format: 'module',

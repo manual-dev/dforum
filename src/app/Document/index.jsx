@@ -1,4 +1,4 @@
-import style from './style.css'
+import css from './style'
 
 export default function Document({
   children,
@@ -33,7 +33,7 @@ export default function Document({
       <body>
         <main
           id='main'
-          class={style.main}
+          class={css.main}
         >
           {children}
         </main>

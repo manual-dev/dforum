@@ -1,10 +1,10 @@
-import { party } from './browser.jsx'
-import style from './style.css'
+import { party } from './browser'
+import css from './style'
 
 export default function Home() {
   return (
     <>
-      <h1 class={style.title}>dforum</h1>
+      <h1 class={css.title}>dforum</h1>
       <p>a most excellent and manually coded forum software.</p>
       <p>
         <a href='/actions'>try the actions form</a>
