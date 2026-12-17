@@ -7,7 +7,6 @@ import {
 
 import { buildSync } from 'esbuild'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,6 +21,7 @@ function getHandlers(file) {
     write: false,
     metafile: true
   })
+
   const output = Object.values(result.metafile.outputs).find(
     (output) => output.entryPoint
   )
@@ -74,7 +74,6 @@ function buildBrowserScript(viewUrl) {
     return undefined
   }
 
-  const source = readFileSync(file, 'utf8')
   const handlers = getHandlers(file)
 
   registerBrowserModule(file, createBrowserModule(handlers))

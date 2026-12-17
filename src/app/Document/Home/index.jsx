@@ -6,6 +6,9 @@ export default function Home() {
     <>
       <h1 class={style.title}>dforum</h1>
       <p>a most excellent and manually coded forum software.</p>
+      <p>
+        <a href='/actions'>try the actions form</a>
+      </p>
       <button onclick={party}>Party!</button>
     </>
   )

@@ -1,6 +1,7 @@
 import removeTrailingSlashes from './removeTrailingSlashes.jsx'
 
 import appRoutes from '../../app/routes.jsx'
+import { handler as actionsHandler } from '../actions/index.jsx'
 import { handler as browserScriptHandler } from '../browser-scripts/index.jsx'
 import { handler as stylesheetHandler } from '../stylesheets/index.jsx'
 import {
@@ -26,6 +27,8 @@ const viewRoutes = Object.fromEntries(
 )
 
 const routeDefinitions = {
+  '/api?fn=:fn': { handler: actionsHandler },
+  '/api': { handler: actionsHandler },
   '/public/stylesheet?id=:id': { handler: stylesheetHandler },
   '/public/script?id=:id': { handler: browserScriptHandler },
   ...viewRoutes,

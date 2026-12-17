@@ -9,6 +9,7 @@ export default function scanForModules(name) {
   const appModules = globSync(`**/${name}`, {
     cwd: appDirectory
   }).map((file) => path.resolve(appDirectory, file))
+
   const builtinModules = globSync(`**/builtin*/**/${name}`, {
     cwd: directory
   }).map((file) => path.resolve(directory, file))

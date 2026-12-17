@@ -1,7 +1,6 @@
 import { getBrowserScriptForView } from '../browser-scripts/loader.js'
-import { getStylesheetForView } from '../stylesheets/loader.js'
 import scanForModules from '../scanForModules.js'
-
+import { getStylesheetForView } from '../stylesheets/loader.js'
 import { transformSync } from 'esbuild'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,6 +20,7 @@ export default function loadView(url, context, nextLoad) {
   }
 
   const source = loaded.source.toString()
+
   let javascript = transformSync(source, {
     loader: 'jsx',
     format: 'esm',
