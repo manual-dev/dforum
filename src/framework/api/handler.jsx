@@ -6,7 +6,7 @@ import {
   HTTP_HEADER
 } from '../http/index.jsx'
 
-export default async function actionsHandler() {
+export default async function apiHandler() {
   const { response } = getContext()
 
   response.setHeader(

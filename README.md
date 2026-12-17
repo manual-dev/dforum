@@ -34,14 +34,14 @@ run with `npm start`.
 - [x] async request scope, handler work keeps context through awaits
 - [ ] api handlers, methods and query patterns, responses outside page rendering
 - [ ] api dispatch, only explicit api paths, method and query choose the handler
-- [ ] action dispatch, post requests separated from page routes by the manifest
-- [ ] not found action response, bodyless 404 uses the app not found view
+- [ ] api dispatch, post requests separated from page routes by the manifest
+- [ ] unknown api function response, bodyless 404 uses the app not found view
 - [ ] early hints, send route styles fonts and scripts before the page body
 - [ ] response variation, navigation and full page responses describe their cache keys
 - [ ] request ids, caddy creates one, response headers and logs use the same value
 - [ ] forwarded request details, trusted host, origin and client address from caddy
 - [ ] request cookies, helpers to read and write explicit cookie attributes
-- [ ] origin checks, allow same origin posts, reject unexpected cross-site actions
+- [ ] origin checks, allow same origin posts, reject unexpected cross-site posts
 - [ ] request reporting, status duration response size, without logging bodies or query strings
 
 ### jsx and html
@@ -58,7 +58,7 @@ run with `npm start`.
 - [ ] aria values, preserve explicit false while omitting other false attributes
 - [ ] full boolean attributes, empty strings and hidden follow html rules
 - [ ] style attributes, serialize custom properties and numeric values safely
-- [ ] form action attributes, bind server functions, reject ordinary functions
+- [ ] form action attributes, bind api functions, reject ordinary functions
 - [ ] head extraction, nested head content moves into document head in source order
 - [ ] document head content, per-view title, description and other head tags
 - [ ] document language, set html lang from the selected locale
@@ -124,17 +124,17 @@ run with `npm start`.
 - [ ] compression, precompressed javascript css svg and maps, zstd negotiation
 - [ ] validators and ranges, caddy serves immutable files with normal file semantics
 
-### actions and data
+### api and data
 
-- [x] server actions, import server functions into views, forms point at their endpoint
-- [ ] action ids, derive from view and exported function, ignore unused actions
+- [x] api functions, import api functions into views, forms point at their endpoint
+- [ ] api ids, derive from view and exported function, ignore unused functions
 - [x] form parsing, url encoded and multipart, repeated fields keep their order
 - [ ] form limits, reject unsupported types and oversized bodies
 - [ ] urlencoded size cap, allow up to one million bytes
 - [ ] multipart size cap, allow ten mib plus the multipart envelope
-- [ ] action responses, json values, 204 for empty, 303 for redirects
+- [ ] api responses, json values, 204 for empty, 303 for redirects
 - [ ] validation errors, return plain text to the form, preserve its values
-- [ ] referring page context, action gets the route and parameters that submitted it
+- [ ] referring page context, api function gets the route and parameters that submitted it
 - [ ] internal response headers, remove timing and route details before sending to browser
 - [x] sqlite connection, cached statements, named params and direct database access
 - [x] sql modules, mode comment picks all get or run, bind params on each call
@@ -143,7 +143,7 @@ run with `npm start`.
 - [ ] seed data, run only for a fresh database inside the migration transaction
 - [ ] isolated databases in tests, private database per run, snapshot between cases
 - [ ] sessions, hashed tokens, secure cookie, expiry and logout
-- [ ] authorization, check the current user inside every action
+- [ ] authorization, check the current user inside every api function
 - [ ] passphrase hashing, argon2id and random salt per account
 - [ ] account cookie, host-only secure http-only same-site lax, seven day expiry
 - [ ] logging, request records, searchable filters, source locations on errors
@@ -164,7 +164,7 @@ run with `npm start`.
 - [ ] app discovery, scan views, browser files, styles, public assets and locales
 - [ ] app directory layout, nested view files and shared views resolved by imports
 - [ ] typed source analysis, resolve view imports, event exports and form targets
-- [ ] view analysis, collect icons actions server imports and browser handlers once
+- [ ] view analysis, collect icons api imports and browser handlers once
 - [ ] incremental app builds, rebuild the same graph without restarting node
 - [x] module boundaries, reject server imports from browser code
 - [ ] generated css declarations, editor completion and go to definition

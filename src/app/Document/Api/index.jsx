@@ -1,11 +1,11 @@
-import { echo } from './actions'
+import { echo } from './api'
 import css from './style'
 
-export default function Actions() {
+export default function Api() {
   return (
     <>
-      <h1>try an action</h1>
-      <p>submit this form to see the action response</p>
+      <h1>try an api function</h1>
+      <p>submit this form to see the api response</p>
       <form
         action={echo}
         method='post'

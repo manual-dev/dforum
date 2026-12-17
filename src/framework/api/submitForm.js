@@ -1,6 +1,6 @@
 import getFormFields from './getFormFields.js'
 import readForm from './readForm.js'
-import { getAction } from './registry.js'
+import { getApiFunction } from './registry.js'
 
 import {
   getContext,
@@ -19,9 +19,9 @@ export default async function submitForm() {
     return
   }
 
-  const action = await getAction(params.fn)
+  const apiFunction = await getApiFunction(params.fn)
 
-  if (!action) {
+  if (!apiFunction) {
     request.resume()
     response.writeHead(HTTP_STATUS.NOT_FOUND).end('Method not found')
 
@@ -45,5 +45,5 @@ export default async function submitForm() {
     return
   }
 
-  await action.action({ data: getFormFields(form) })
+  await apiFunction.apiFunction({ data: getFormFields(form) })
 }

@@ -1,4 +1,4 @@
-import { refresh } from './actions'
+import { refresh } from './api'
 import { subscribe } from '#live'
 
 export default function Live() {

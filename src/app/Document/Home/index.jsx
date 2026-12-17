@@ -7,7 +7,7 @@ export default function Home() {
       <h1 class={css.title}>dforum</h1>
       <p>a most excellent and manually coded forum software.</p>
       <p>
-        <a href='/actions'>try the actions form</a>
+        <a href='/api-demo'>try the api form</a>
       </p>
       <p>
         <a href='/live'>try live updates</a>

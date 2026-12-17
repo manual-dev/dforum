@@ -1,5 +1,5 @@
-import loadActions from './actions/loader.js'
-import { prepareActions } from './actions/registry.js'
+import loadApi from './api/loader.js'
+import { prepareApiModules } from './api/registry.js'
 import loadBrowserScript from './browser-scripts/loader.js'
 import loadSql from './database/loader.js'
 import loadStylesheet from './stylesheets/loader.js'
@@ -11,7 +11,7 @@ registerHooks({
   resolve(specifier, context, nextResolve) {
     if (
       context.parentURL &&
-      (specifier.endsWith('/actions') ||
+      (specifier.endsWith('/api') ||
         specifier.endsWith('/browser') ||
         specifier.endsWith('/style'))
     ) {
@@ -24,8 +24,8 @@ registerHooks({
     return nextResolve(specifier, context)
   },
   load(url, context, nextLoad) {
-    if (url.endsWith('/actions')) {
-      return loadActions(url)
+    if (url.endsWith('/api')) {
+      return loadApi(url)
     }
 
     if (url.endsWith('.sql')) {
@@ -48,4 +48,4 @@ registerHooks({
   }
 })
 
-await prepareActions()
+await prepareApiModules()

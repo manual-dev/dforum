@@ -6,7 +6,7 @@ const appDirectory = path.resolve(
   '../../app'
 )
 
-export default function getActionName(file, name) {
+export default function getApiName(file, name) {
   const scope = path
     .relative(appDirectory, path.dirname(file))
     .split(path.sep)
