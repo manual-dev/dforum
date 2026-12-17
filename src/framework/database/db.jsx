@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 
 export let db
+export let sql
 
 export function connectDatabase(file) {
   if (db?.isOpen) {
@@ -8,6 +9,7 @@ export function connectDatabase(file) {
   }
 
   db = new DatabaseSync(file)
+  sql = db.createTagStore()
 
   return db
 }

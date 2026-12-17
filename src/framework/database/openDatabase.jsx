@@ -1,10 +1,10 @@
+import { closeDatabase, connectDatabase, db, sql } from './db.jsx'
 import initializeDatabase from './initializeDatabase.jsx'
-import { closeDatabase, connectDatabase, db } from './db.jsx'
 
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
-export { closeDatabase, db }
+export { closeDatabase, db, sql }
 
 export function openDatabase({
   app = path.resolve('src/app'),

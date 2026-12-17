@@ -23,11 +23,13 @@ function connect() {
     socket.send(topics)
     subscribed = topics
   })
+
   socket.addEventListener('message', ({ data }) => {
     if (subscribed.split(' ').includes(data)) {
       location.reload()
     }
   })
+
   socket.addEventListener('close', () => {
     socket = undefined
     subscribed = ''

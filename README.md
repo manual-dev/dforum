@@ -126,8 +126,8 @@ run with `npm start`.
 
 ### api and data
 
-- [x] api functions, import api functions into views, forms point at their endpoint
-- [ ] api ids, derive from view and exported function, ignore unused functions
+- [x] api functions, local to their view, form actions register them
+- [x] api ids, view and function name, register when a form renders
 - [x] form parsing, url encoded and multipart, repeated fields keep their order
 - [ ] form limits, reject unsupported types and oversized bodies
 - [ ] urlencoded size cap, allow up to one million bytes
@@ -136,9 +136,8 @@ run with `npm start`.
 - [ ] validation errors, return plain text to the form, preserve its values
 - [ ] referring page context, api function gets the route and parameters that submitted it
 - [ ] internal response headers, remove timing and route details before sending to browser
-- [x] sqlite connection, cached statements, named params and direct database access
-- [x] sql modules, mode comment picks all get or run, bind params on each call
-- [ ] sqlite modes, wal enabled, persistent data directory, clean close on shutdown
+- [x] sqlite connection, tag store, bound values and direct database access
+- [x] sqlite modes, wal enabled, persistent data directory, clean close on shutdown
 - [x] migrations, ordered sql files, user version, rollback failed startup
 - [ ] seed data, run only for a fresh database inside the migration transaction
 - [ ] isolated databases in tests, private database per run, snapshot between cases

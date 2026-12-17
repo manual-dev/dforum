@@ -1,5 +1,19 @@
-import { echo } from './api'
+import { sql } from '#database'
+import { getContext } from '#http'
 import css from './style'
+
+function echo({ data }) {
+  const { response } = getContext()
+  const { version } = sql.get`SELECT sqlite_version() AS version`
+
+  response.writeHead(200, {
+    'Content-Type': 'application/json; charset=utf-8'
+  })
+
+  response.end(
+    JSON.stringify({ message: data.message, sqliteVersion: version })
+  )
+}
 
 export default function Api() {
   return (

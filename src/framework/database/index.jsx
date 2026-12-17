@@ -1,2 +1,6 @@
-export { closeDatabase, db, openDatabase } from './openDatabase.jsx'
-export { default as loadSql } from './loader.js'
+export {
+  closeDatabase,
+  db,
+  openDatabase,
+  sql
+} from './openDatabase.jsx'

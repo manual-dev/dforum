@@ -1,5 +1,8 @@
+import { getContext } from '#http'
+
+import { getApiHref } from '../api/index.jsx'
+
 const html = Symbol.for('dforum.html')
-const eventAttribute = /^on[a-z]/i
 
 const voidElements = new Set([
   'area',
@@ -46,17 +49,31 @@ export function jsx(type, properties = {}, key) {
         value !== false
     )
     .map(([name, value]) => {
-      if (eventAttribute.test(name)) {
-        if (
-          typeof value !== 'object' ||
-          typeof value.id !== 'string'
-        ) {
+      if (name === 'action' && typeof value === 'function') {
+        if (type !== 'form') {
           throw new TypeError(
-            `${name} requires a handler exported by the view's browser module.`
+            'form action requires a named function inside the view.'
           )
         }
 
-        events.push(`${name.slice(2).toLowerCase()}:${value.id}`)
+        const { apiScope } = getContext()
+
+        return ` action="${escapeHTML(getApiHref(apiScope, value))}"`
+      }
+
+      if (name.startsWith('on')) {
+        if (typeof value !== 'function' || !value.name) {
+          throw new TypeError(
+            `${name} requires a named function in the view module.`
+          )
+        }
+
+        const context = getContext()
+
+        context.browserHandlers.add(value.name)
+        events.push(
+          `${name.slice(2).toLowerCase()}:${context.browserScope}/${value.name}`
+        )
 
         return ''
       }

@@ -27,10 +27,7 @@ const viewRoutes = Object.fromEntries(
     {
       handler: viewHandler,
       View: getView(pathname),
-      browserScripts: [
-        ...builtinBrowserScripts,
-        ...View.browserScripts
-      ],
+      browserScripts: builtinBrowserScripts,
       styles: View.stylesheets
     }
   ])

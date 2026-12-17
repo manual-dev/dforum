@@ -1,10 +1,12 @@
-import { getBrowserScriptForView } from '../browser-scripts/loader.js'
+import { prepareView } from '../browser-scripts/prepareView.js'
 import scanForModules from '../scanForModules.js'
 import { getStylesheetForView } from '../stylesheets/loader.js'
 import { transformSync } from 'esbuild'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const directory = path.dirname(fileURLToPath(import.meta.url))
+const appDirectory = path.resolve(directory, '../../app')
 const viewNames = new Map(
   scanForModules('index.jsx').map((file) => [
     path.resolve(file),
@@ -19,7 +21,29 @@ export default function loadView(url, context, nextLoad) {
     return loaded
   }
 
-  const source = loaded.source.toString()
+  let source = loaded.source.toString()
+
+  const file = fileURLToPath(url)
+  const viewName = viewNames.get(path.resolve(file))
+
+  let browserSource
+  let stylesheets = []
+  let scope
+
+  if (viewName) {
+    const prepared = prepareView(source)
+
+    source = prepared.serverSource
+    browserSource = prepared.browserSource
+
+    const stylesheet = getStylesheetForView(url)
+
+    stylesheets = stylesheet ? [stylesheet] : []
+    scope = path
+      .relative(appDirectory, path.dirname(file))
+      .split(path.sep)
+      .join('/')
+  }
 
   let javascript = transformSync(source, {
     loader: 'jsx',
@@ -27,15 +51,9 @@ export default function loadView(url, context, nextLoad) {
     jsx: 'automatic',
     jsxImportSource: '#jsx'
   }).code
-  const viewName = viewNames.get(path.resolve(fileURLToPath(url)))
 
   if (viewName) {
-    const browserScript = getBrowserScriptForView(url)
-    const browserScripts = browserScript ? [browserScript.href] : []
-    const stylesheet = getStylesheetForView(url)
-    const stylesheets = stylesheet ? [stylesheet] : []
-
-    javascript += `\n${viewName}.browserScripts = ${JSON.stringify(browserScripts)};\n${viewName}.stylesheets = ${JSON.stringify(stylesheets)};`
+    javascript += `\n${viewName}.stylesheets = ${JSON.stringify(stylesheets)};\n${viewName}.apiScope = ${JSON.stringify(scope)};\n${viewName}.browserScope = ${JSON.stringify(scope)};\n${viewName}.browserFile = ${JSON.stringify(file)};\n${viewName}.browserSource = ${JSON.stringify(browserSource)};`
   }
 
   return { ...loaded, source: javascript }

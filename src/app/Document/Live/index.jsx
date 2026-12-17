@@ -1,5 +1,14 @@
-import { refresh } from './api'
+import { getContext } from '#http'
+import { publish } from '#live'
 import { subscribe } from '#live'
+
+function refresh() {
+  publish('live-demo')
+
+  const { response } = getContext()
+
+  response.end()
+}
 
 export default function Live() {
   subscribe('live-demo')

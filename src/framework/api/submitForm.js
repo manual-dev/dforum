@@ -19,7 +19,7 @@ export default async function submitForm() {
     return
   }
 
-  const apiFunction = await getApiFunction(params.fn)
+  const apiFunction = getApiFunction(params.fn)
 
   if (!apiFunction) {
     request.resume()
@@ -45,5 +45,5 @@ export default async function submitForm() {
     return
   }
 
-  await apiFunction.apiFunction({ data: getFormFields(form) })
+  await apiFunction({ data: getFormFields(form) })
 }

@@ -1,5 +1,12 @@
-import { party } from './browser'
 import css from './style'
+
+import confetti from 'canvas-confetti'
+
+function party() {
+  confetti()
+  console.log('party!')
+  document.documentElement.dataset.party = 'ready'
+}
 
 export default function Home() {
   return (

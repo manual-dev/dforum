@@ -16,11 +16,13 @@
     "test:e2e": "playwright test --config config/playwright.config.js"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
-    "esbuild": "0.28.2"
+    "@playwright/test": "1.66.0"
   },
   "dependencies": {
+    "acorn": "^8.19.2",
+    "acorn-jsx": "^5.3.2",
     "canvas-confetti": "^1.9.4",
+    "esbuild": "^0.28.2",
     "ws": "8.23.2"
   }
 }

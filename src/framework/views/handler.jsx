@@ -1,4 +1,5 @@
 import Document from '../../app/Document/index.jsx'
+import { buildViewBrowserScript } from '../browser-scripts/index.jsx'
 import {
   getContext,
   HTTP_HEADER,
@@ -8,7 +9,7 @@ import {
 } from '../http/index.jsx'
 import { renderToString } from '../jsx/index.jsx'
 
-export default function viewHandler() {
+export default async function viewHandler() {
   const context = getContext()
   const {
     request,
@@ -30,10 +31,21 @@ export default function viewHandler() {
   }
 
   context.subscriptions = new Set()
+  context.apiScope = View.apiScope
+  context.browserScope = View.browserScope
+  context.browserHandlers = new Set()
+
   const page = View()
+  const browserScript = await buildViewBrowserScript({
+    file: View.browserFile,
+    scope: View.browserScope,
+    handlers: [...context.browserHandlers],
+    source: View.browserSource
+  })
+
   const browserScripts = [
-    ...Document.browserScripts,
-    ...viewBrowserScripts
+    ...viewBrowserScripts,
+    ...(browserScript ? [browserScript.href] : [])
   ]
   const styles = [...Document.stylesheets, ...viewStyles]
 

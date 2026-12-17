@@ -1,12 +1,10 @@
 export {
-  getBrowserModule,
   getBrowserScript,
-  registerBrowserModule,
   registerBrowserScript
 } from './registry.js'
 export { default as handler } from './handler.jsx'
 export {
-  default as loadBrowserScript,
-  getBrowserScriptForView,
+  buildViewBrowserScript,
   getBuiltinBrowserScripts
-} from './loader.js'
+} from './build.js'
+export { prepareView } from './prepareView.js'
