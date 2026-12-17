@@ -2,6 +2,7 @@ import css from './style'
 
 export default function Document({
   children,
+  frameworkScript,
   browserScripts,
   styles,
   liveTopics
@@ -31,6 +32,10 @@ export default function Document({
         ))}
       </head>
       <body>
+        <script
+          type='module'
+          src={frameworkScript}
+        />
         <main
           id='main'
           class={css.main}

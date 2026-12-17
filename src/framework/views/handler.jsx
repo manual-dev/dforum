@@ -50,6 +50,7 @@ export default function viewHandler() {
     renderToString(
       Document({
         children: page,
+        frameworkScript: getFrameworkBrowserScript(),
         browserScripts: scripts,
         styles,
         liveTopics: context.subscriptions
