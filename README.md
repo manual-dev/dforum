@@ -126,9 +126,9 @@ run with `npm start`.
 
 ### actions and data
 
-- [ ] server actions, import server functions into views, bind forms to endpoints
+- [x] server actions, import server functions into views, forms point at their endpoint
 - [ ] action ids, derive from view and exported function, ignore unused actions
-- [ ] form parsing, url encoded and multipart, repeated fields preserve order
+- [x] form parsing, url encoded and multipart, repeated fields keep their order
 - [ ] form limits, reject unsupported types and oversized bodies
 - [ ] urlencoded size cap, allow up to one million bytes
 - [ ] multipart size cap, allow ten mib plus the multipart envelope
