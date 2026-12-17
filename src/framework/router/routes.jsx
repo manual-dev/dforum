@@ -2,7 +2,10 @@ import removeTrailingSlashes from './removeTrailingSlashes.jsx'
 
 import appRoutes from '../../app/routes.jsx'
 import { handler as actionsHandler } from '../actions/index.jsx'
-import { handler as browserScriptHandler } from '../browser-scripts/index.jsx'
+import {
+  getBuiltinBrowserScripts,
+  handler as browserScriptHandler
+} from '../browser-scripts/index.jsx'
 import { handler as stylesheetHandler } from '../stylesheets/index.jsx'
 import {
   getView,
@@ -14,13 +17,20 @@ for (const [pathname, View] of Object.entries(appRoutes)) {
   registerView(pathname, View)
 }
 
+const builtinBrowserScripts = getBuiltinBrowserScripts().map(
+  (browserScript) => browserScript.href
+)
+
 const viewRoutes = Object.fromEntries(
   Object.entries(appRoutes).map(([pathname, View]) => [
     pathname,
     {
       handler: viewHandler,
       View: getView(pathname),
-      browserScripts: View.browserScripts,
+      browserScripts: [
+        ...builtinBrowserScripts,
+        ...View.browserScripts
+      ],
       styles: View.stylesheets
     }
   ])
@@ -35,7 +45,7 @@ const routeDefinitions = {
   '/*': {
     handler: viewHandler,
     View: getView(),
-    browserScripts: [],
+    browserScripts: builtinBrowserScripts,
     styles: []
   }
 }

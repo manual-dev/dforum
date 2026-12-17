@@ -3,10 +3,14 @@ import style from './style.css'
 export default function Document({
   children,
   browserScripts,
-  styles
+  styles,
+  liveTopics
 }) {
   return (
-    <html lang='en'>
+    <html
+      lang='en'
+      data-live={[...liveTopics].join(' ')}
+    >
       <head>
         <meta charSet='utf-8' />
         <meta

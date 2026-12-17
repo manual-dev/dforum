@@ -9,13 +9,14 @@ import {
 import { renderToString } from '../jsx/index.jsx'
 
 export default function viewHandler() {
+  const context = getContext()
   const {
     request,
     response,
     View,
     browserScripts: viewBrowserScripts,
     styles: viewStyles
-  } = getContext()
+  } = context
 
   if (request.method !== HTTP_METHOD.GET) {
     response.writeHead(HTTP_STATUS.METHOD_NOT_ALLOWED, {
@@ -28,6 +29,7 @@ export default function viewHandler() {
     return
   }
 
+  context.subscriptions = new Set()
   const page = View()
   const browserScripts = [
     ...Document.browserScripts,
@@ -41,7 +43,12 @@ export default function viewHandler() {
 
   response.end(
     renderToString(
-      Document({ children: page, browserScripts, styles })
+      Document({
+        children: page,
+        browserScripts,
+        styles,
+        liveTopics: context.subscriptions
+      })
     )
   )
 }

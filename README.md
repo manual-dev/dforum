@@ -86,11 +86,11 @@ run with `npm start`.
 - [ ] form submissions in place, reset successful forms without losing newer edits
 - [ ] action fallback, ordinary browser post and redirect when javascript is unavailable
 - [ ] shared browser runtime, preload once, reuse across routes
-- [ ] live page topics, subscribe while rendering, publish after a write
-- [ ] topic ownership, recompute subscriptions across document and nested views
-- [ ] reconnect behavior, send current subscriptions after socket reconnects
+- [x] live page topics, subscribe while rendering, publish by topic
+- [x] topic ownership, each rendered document collects its own nested subscriptions
+- [x] reconnect behavior, full page reload restores the current subscriptions
 - [ ] private live topics, bind user topics to the session at websocket handshake
-- [ ] live reload, watch builds, reconnect tabs, reload after a successful change
+- [x] live reload, node watch restarts the server, open tabs reload on reconnect
 - [ ] browser error recovery, failed build details while existing tabs stay put
 - [ ] background refresh, update current page from a browser handler, keep scroll and focus
 

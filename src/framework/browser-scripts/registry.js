@@ -30,3 +30,14 @@ export function getBrowserFile(viewFile) {
 export function registerBrowserModule(file, source) {
   browserModules.set(file, source)
 }
+
+export function getBuiltinBrowserFiles() {
+  const builtinDirectory = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    'builtins'
+  )
+
+  return [...browserFiles.values()].filter((file) =>
+    file.startsWith(`${builtinDirectory}${path.sep}`)
+  )
+}

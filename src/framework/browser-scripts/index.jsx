@@ -7,5 +7,6 @@ export {
 export { default as handler } from './handler.jsx'
 export {
   default as loadBrowserScript,
-  getBrowserScriptForView
+  getBrowserScriptForView,
+  getBuiltinBrowserScripts
 } from './loader.js'

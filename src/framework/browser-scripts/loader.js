@@ -1,5 +1,6 @@
 import {
   getBrowserFile,
+  getBuiltinBrowserFiles,
   getBrowserModule,
   registerBrowserModule,
   registerBrowserScript
@@ -8,7 +9,7 @@ import {
 import { buildSync } from 'esbuild'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const directory = path.dirname(fileURLToPath(import.meta.url))
 
@@ -110,6 +111,15 @@ function buildBrowserScript(viewUrl) {
 
 export function getBrowserScriptForView(viewUrl) {
   return buildBrowserScript(viewUrl)
+}
+
+export function getBuiltinBrowserScripts() {
+  return getBuiltinBrowserFiles().map((file) =>
+    buildBrowserScript(
+      pathToFileURL(path.resolve(path.dirname(file), 'index.jsx'))
+        .href
+    )
+  )
 }
 
 export default function loadBrowserScript(url, context, nextLoad) {

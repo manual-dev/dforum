@@ -9,6 +9,9 @@ export default function Home() {
       <p>
         <a href='/actions'>try the actions form</a>
       </p>
+      <p>
+        <a href='/live'>try live updates</a>
+      </p>
       <button onclick={party}>Party!</button>
     </>
   )
