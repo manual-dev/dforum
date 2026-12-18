@@ -9,6 +9,18 @@ import {
   HTTP_STATUS
 } from '../http/index.jsx'
 
+function redirectToReferer(request, response) {
+  const referer = request.headers.referer
+  const url = referer ? URL.parse(referer) : undefined
+  const location = url ? `${url.pathname}${url.search}` : '/'
+
+  response
+    .writeHead(HTTP_STATUS.SEE_OTHER, {
+      [HTTP_HEADER.LOCATION]: location
+    })
+    .end()
+}
+
 export default async function submitForm() {
   const { params, request, response } = getContext()
 
@@ -45,5 +57,17 @@ export default async function submitForm() {
     return
   }
 
-  await apiFunction({ data: getFormFields(form) })
+  const hasClientScript = form.has('_dforum_client')
+
+  form.delete('_dforum_client')
+
+  const result = await apiFunction({ data: getFormFields(form) })
+
+  if (result === undefined && !response.writableEnded) {
+    if (hasClientScript) {
+      response.writeHead(HTTP_STATUS.NO_CONTENT).end()
+    } else {
+      redirectToReferer(request, response)
+    }
+  }
 }

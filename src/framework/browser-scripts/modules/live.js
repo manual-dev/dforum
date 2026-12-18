@@ -1,40 +1,19 @@
-const reconnectDelay = 1000
+import { refresh } from './navigation.js'
 
-let socket
-let subscribed = ''
-let connected = false
+const socket = new WebSocket('/_live')
 
-function connect() {
-  const topics = document.documentElement.dataset.live ?? ''
-
-  if (!topics || socket) {
-    return
+function syncSubscriptions() {
+  if (socket.readyState === WebSocket.OPEN) {
+    socket.send(document.documentElement.dataset.live ?? '')
   }
-
-  socket = new WebSocket('/_live')
-  socket.addEventListener('open', () => {
-    if (connected) {
-      location.reload()
-
-      return
-    }
-
-    connected = true
-    socket.send(topics)
-    subscribed = topics
-  })
-
-  socket.addEventListener('message', ({ data }) => {
-    if (subscribed.split(' ').includes(data)) {
-      location.reload()
-    }
-  })
-
-  socket.addEventListener('close', () => {
-    socket = undefined
-    subscribed = ''
-    setTimeout(connect, reconnectDelay)
-  })
 }
 
-connect()
+socket.addEventListener('open', syncSubscriptions)
+socket.addEventListener('message', () => {
+  Promise.resolve(refresh()).catch(() => {})
+})
+
+window.navigation?.addEventListener(
+  'navigatesuccess',
+  syncSubscriptions
+)

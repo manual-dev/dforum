@@ -68,29 +68,21 @@ run with `npm start`.
 
 ### browser behavior
 
-- [x] colocated browser module, bundled separately from the server
-- [x] browser handler references, same exported name resolves to its id on both sides
-- [x] native event listeners, click and other browser events bind when elements appear
-- [x] connect handlers, run when an element enters the document, cleanup on removal
-- [x] disconnect handlers, fire before listeners are removed
-- [x] visible handlers, intersection observer dispatches when an element appears onscreen
-- [x] event cleanup, abort listeners when nodes leave or change their event marker
-- [x] conection cleanup, returned function runs when its element disconnects
-- [ ] render handlers after navigation, update existing elements after a page morph
-- [ ] navigation limits, hashes downloads external links and reloads stay native
-- [ ] client navigation, navigation api intercepts links, back and forward stay native
-- [ ] document morphing, keep unchanged dom, focus, scroll and in-progress edits
+- [x] colocated browser modules, each view bundles its browser.js with npm imports
+- [ ] browser event handlers, keep listeners in plain browser modules
+- [x] navigation api, same-origin links and history use in-app navigation
+- [x] navigation limits, hashes forms downloads and server paths stay native
+- [x] document morphing, morphdom updates the full document and its head
+- [x] asset loading, preload changed styles and module scripts before morphing
 - [ ] page focus, focus main after navigation, restore focus on same-page updates
 - [ ] persistent subtrees, data-persist leaves browser-owned controls alone
-- [ ] incoming page modules, preload css and scripts, execute after insertion
 - [ ] form submissions in place, reset successful forms without losing newer edits
 - [ ] action fallback, ordinary browser post and redirect when javascript is unavailable
-- [ ] shared browser runtime, preload once, reuse across routes
+- [x] shared browser runtime, app-assets keeps the framework script outside page assets
 - [x] live page topics, subscribe while rendering, publish by topic
 - [x] topic ownership, each rendered document collects its own nested subscriptions
-- [x] reconnect behavior, full page reload restores the current subscriptions
+- [x] live morphs, topic updates and socket reconnects refresh through navigation
 - [ ] private live topics, bind user topics to the session at websocket handshake
-- [x] live reload, node watch restarts the server, open tabs reload on reconnect
 - [ ] browser error recovery, failed build details while existing tabs stay put
 - [ ] background refresh, update current page from a browser handler, keep scroll and focus
 

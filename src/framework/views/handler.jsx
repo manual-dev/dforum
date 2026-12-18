@@ -30,17 +30,36 @@ export default function viewHandler() {
   context.subscriptions = new Set()
   context.apiScope = View.apiScope
   context.browserFiles = new Set()
+  context.pageStyles = new Set(viewStyles)
 
   if (View.browserFile) {
     context.browserFiles.add(View.browserFile)
   }
 
   const page = View()
-  const scripts = [
-    getFrameworkBrowserScript(),
-    ...buildViewBrowserScripts([...context.browserFiles])
+  const frameworkScript = getFrameworkBrowserScript()
+  const scripts = buildViewBrowserScripts([...context.browserFiles])
+  const appNavigation =
+    request.headers[HTTP_HEADER.APP_NAVIGATION.toLowerCase()] === '1'
+  const stylesheets = new Set([
+    ...(appNavigation
+      ? []
+      : ['/public/style.css', ...Document.stylesheets]),
+    ...context.pageStyles
+  ])
+  const preloads = [
+    ...[...stylesheets].map(
+      (href) => `<${href}>; rel=preload; as=style`
+    ),
+    ...[...scripts, ...(appNavigation ? [] : [frameworkScript])].map(
+      (src) => `<${src}>; rel=modulepreload`
+    )
   ]
-  const styles = [...Document.stylesheets, ...viewStyles]
+
+  if (preloads.length) {
+    response.writeEarlyHints({ [HTTP_HEADER.LINK]: preloads })
+    response.setHeader(HTTP_HEADER.LINK, preloads.join(', '))
+  }
 
   response.writeHead(response.statusCode || HTTP_STATUS.OK, {
     [HTTP_HEADER.CONTENT_TYPE]: MIME_TYPE.HTML
@@ -50,9 +69,10 @@ export default function viewHandler() {
     renderToString(
       Document({
         children: page,
-        frameworkScript: getFrameworkBrowserScript(),
+        frameworkScript,
         browserScripts: scripts,
-        styles,
+        documentStyles: Document.stylesheets,
+        pageStyles: [...context.pageStyles],
         liveTopics: context.subscriptions
       })
     )

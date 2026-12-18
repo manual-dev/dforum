@@ -1,2 +1,2 @@
-import './live.js'
 import './navigation.js'
+import './live.js'

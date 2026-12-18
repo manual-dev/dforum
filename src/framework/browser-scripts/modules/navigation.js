@@ -1,9 +1,34 @@
-const serverPaths = new Set(['api', 'public', '_live'])
+import morphDocument from './morphDocument.js'
 
-async function swapMain(event, url) {
+const serverPaths = new Set(['api', 'public', '_live'])
+const clientScriptField = '_dforum_client'
+
+function enableClientMarks() {
+  if (!window.navigation) {
+    return
+  }
+
+  for (const field of document.querySelectorAll(
+    `input[name="${clientScriptField}"]`
+  )) {
+    field.disabled = false
+  }
+}
+
+export function refresh() {
+  if (!window.navigation) {
+    return
+  }
+
+  return window.navigation.reload().finished
+}
+
+async function visit(event, url, preservePosition, background) {
   try {
     const response = await fetch(url, {
       signal: event.signal,
+      mode: 'same-origin',
+      redirect: 'manual',
       headers: { Accept: 'text/html', 'App-Navigation': '1' }
     })
 
@@ -15,42 +40,55 @@ async function swapMain(event, url) {
       throw new Error(`Could not load ${url.pathname}`)
     }
 
-    const html = await response.text()
-    const next = new DOMParser().parseFromString(html, 'text/html')
-    const currentMain = document.querySelector('main')
-    const nextMain = next.querySelector('main')
-
-    if (!currentMain || !nextMain) {
-      throw new Error(`Page has no main element: ${url.pathname}`)
+    await morphDocument({
+      response,
+      signal: event.signal,
+      preservePosition
+    })
+  } catch (error) {
+    if (background || event.signal.aborted) {
+      throw error
     }
 
-    currentMain.replaceWith(nextMain)
-    document.title = next.title
-  } catch {
-    if (!event.signal.aborted) {
-      location.reload()
-    }
+    location.reload()
   }
 }
 
 function navigate(event) {
   const url = new URL(event.destination.url)
-  const route = url.pathname.split('/')[1]
+  const background = event.navigationType === 'reload'
 
   if (
     !event.canIntercept ||
     event.hashChange ||
     event.downloadRequest !== null ||
-    event.formData ||
-    event.navigationType === 'reload' ||
-    url.origin !== location.origin ||
-    url.href === location.href ||
-    serverPaths.has(route)
+    url.origin !== location.origin
   ) {
     return
   }
 
-  event.intercept({ handler: () => swapMain(event, url) })
+  if (event.formData || serverPaths.has(url.pathname.split('/')[1])) {
+    return
+  }
+
+  const preservePosition =
+    background ||
+    (event.navigationType !== 'traverse' &&
+      url.pathname === location.pathname &&
+      !url.hash)
+  const reset = preservePosition ? 'manual' : 'after-transition'
+
+  event.intercept({
+    scroll: reset,
+    focusReset: reset,
+    handler: () => visit(event, url, preservePosition, background)
+  })
 }
 
 window.navigation?.addEventListener('navigate', navigate)
+window.navigation?.addEventListener(
+  'navigatesuccess',
+  enableClientMarks
+)
+
+enableClientMarks()

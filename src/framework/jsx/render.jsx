@@ -27,10 +27,22 @@ export function Fragment({ children }) {
 
 export function jsx(type, properties = {}, key) {
   const elementProperties = { ...properties, key }
+  const actionForm =
+    type === 'form' && typeof elementProperties.action === 'function'
 
   delete elementProperties.key
 
+  if (type === 'form' && elementProperties.method == null) {
+    elementProperties.method = 'post'
+  }
+
   if (typeof type === 'function') {
+    if (type.stylesheets) {
+      for (const stylesheet of type.stylesheets) {
+        getContext().pageStyles.add(stylesheet)
+      }
+    }
+
     if (type.browserFile) {
       getContext().browserFiles.add(type.browserFile)
     }
@@ -71,11 +83,14 @@ export function jsx(type, properties = {}, key) {
     .join('')
 
   const openingTag = `<${type}${attributes}>`
+  const actionMarker = actionForm
+    ? '<input type="hidden" name="_dforum_client" value="1" disabled>'
+    : ''
 
   return {
     [html]: voidElements.has(type)
       ? openingTag
-      : `${openingTag}${renderChildren(elementProperties.children)}</${type}>`
+      : `${openingTag}${actionMarker}${renderChildren(elementProperties.children)}</${type}>`
   }
 }
 

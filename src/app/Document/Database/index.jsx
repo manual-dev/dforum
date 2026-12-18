@@ -6,7 +6,13 @@ export default function Database() {
   return (
     <>
       <h1>database</h1>
+      <button>outside</button>
       <p>sqlite version: {version}</p>
+
+      <p>
+        <a href='/'>show home</a>
+      </p>
+
       <p>
         <a href='/database/rows'>show rows from a query</a>
       </p>

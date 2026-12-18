@@ -1,5 +1,7 @@
 import { sql } from '#database'
-import { getContext } from '#http'
+import { publish, subscribe } from '#live'
+
+import Button from '../Button/index.jsx'
 
 function getRows() {
   return sql.all`
@@ -15,26 +17,24 @@ function addRow({ data }) {
     VALUES (${data.message})
   `
 
-  const { response } = getContext()
-
-  response.writeHead(303, { Location: '/database/run' })
-  response.end()
+  publish('database')
 }
 
 export default function Run() {
   const rows = getRows()
 
+  subscribe('database')
+
   return (
     <>
       <p>
         <a href='/database'>← database</a>
+
+        <Button />
       </p>
       <h1>sql.run and a form</h1>
       <p>the form inserts a row, then redirects back to this list.</p>
-      <form
-        action={addRow}
-        method='post'
-      >
+      <form action={addRow}>
         <label>
           message
           <input

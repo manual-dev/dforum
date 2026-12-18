@@ -4,7 +4,8 @@ export default function Document({
   children,
   frameworkScript,
   browserScripts,
-  styles,
+  documentStyles,
+  pageStyles,
   liveTopics
 }) {
   return (
@@ -19,36 +20,46 @@ export default function Document({
           content='width=device-width, initial-scale=1'
         />
         <title>dforum</title>
-        <link
-          rel='stylesheet'
-          href='/public/style.css'
-        />
-        {styles.map((href) => (
-          <link
-            rel='stylesheet'
-            href={href}
-            key={href}
-          />
-        ))}
       </head>
       <body>
-        <script
-          type='module'
-          src={frameworkScript}
-        />
         <main
           id='main'
           class={css.main}
+          tabindex='-1'
         >
+          {pageStyles.map((href) => (
+            <link
+              rel='stylesheet'
+              href={href}
+              key={href}
+            />
+          ))}
           {children}
+          {browserScripts.map((src) => (
+            <script
+              type='module'
+              src={src}
+              key={src}
+            />
+          ))}
         </main>
-        {browserScripts.map((src) => (
+        <app-assets hidden>
+          <link
+            rel='stylesheet'
+            href='/public/style.css'
+          />
+          {documentStyles.map((href) => (
+            <link
+              rel='stylesheet'
+              href={href}
+              key={href}
+            />
+          ))}
           <script
             type='module'
-            src={src}
-            key={src}
+            src={frameworkScript}
           />
-        ))}
+        </app-assets>
       </body>
     </html>
   )

@@ -22,7 +22,6 @@ export default function Api() {
       <p>submit this form to see the api response</p>
       <form
         action={echo}
-        method='post'
         class={css.form}
       >
         <label>

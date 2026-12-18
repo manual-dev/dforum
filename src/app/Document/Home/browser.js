@@ -25,3 +25,6 @@ function party() {
 }
 
 document.querySelector('#party')?.addEventListener('click', party)
+
+let count = 0
+console.log(`home loads${count++}`)
