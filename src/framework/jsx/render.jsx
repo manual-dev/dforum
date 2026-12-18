@@ -37,10 +37,8 @@ export function jsx(type, properties = {}, key) {
   }
 
   if (typeof type === 'function') {
-    if (type.stylesheets) {
-      for (const stylesheet of type.stylesheets) {
-        getContext().pageStyles.add(stylesheet)
-      }
+    if (type.stylesheet) {
+      getContext().pageStyles.add(type.stylesheet)
     }
 
     if (type.browserFile) {

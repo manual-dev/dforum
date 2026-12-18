@@ -1,6 +1,5 @@
 import { sql } from '#database'
 import { getContext } from '#http'
-import css from './style'
 
 function echo({ data }) {
   const { response } = getContext()
@@ -22,7 +21,7 @@ export default () => {
       <p>submit this form to see the api response</p>
       <form
         action={echo}
-        class={css.form}
+        class='form'
       >
         <label>
           message

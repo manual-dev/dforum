@@ -12,6 +12,7 @@ import {
 } from '../http/index.jsx'
 import { locales } from '../i18n/index.jsx'
 import { renderToString } from '../jsx/index.jsx'
+import { buildStylesheet } from '../stylesheets/index.jsx'
 
 export default function viewHandler() {
   const context = getContext()
@@ -38,14 +39,18 @@ export default function viewHandler() {
   }
 
   const page = View()
+  const rootStylesheet = buildStylesheet([Document.stylesheet])
+  const pageStylesheet = buildStylesheet([...context.pageStyles])
   const frameworkScript = getFrameworkBrowserScript()
   const scripts = buildViewBrowserScripts([...context.browserFiles])
   const appNavigation =
     request.headers[HTTP_HEADER.APP_NAVIGATION.toLowerCase()] === '1'
-  const stylesheets = new Set([
-    ...(appNavigation ? [] : Document.stylesheets),
-    ...context.pageStyles
-  ])
+  const stylesheets = new Set(
+    [
+      ...(appNavigation ? [] : [rootStylesheet]),
+      pageStylesheet
+    ].filter(Boolean)
+  )
   const preloads = [
     ...[...stylesheets].map(
       (href) => `<${href}>; rel=preload; as=style`
@@ -75,8 +80,8 @@ export default function viewHandler() {
         children: page,
         frameworkScript,
         browserScripts: scripts,
-        documentStyles: Document.stylesheets,
-        pageStyles: [...context.pageStyles],
+        rootStylesheet,
+        pageStylesheet,
         locale: context.locale,
         locales,
         liveTopics: context.subscriptions

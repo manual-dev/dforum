@@ -88,8 +88,8 @@ run with `npm start`.
 
 ### styles and assets
 
-- [x] colocated scoped css, local class names and css are built in memory
-- [x] document and page styles, each view gets its imported stylesheet links
+- [x] colocated vanilla css, nested rules and plain class names
+- [x] document and page styles, sibling sheets combine per route
 - [x] stylesheet ids, esbuild hashes output, one endpoint serves from memory
 - [x] stylesheet lookup, registry hidden behind get and register functions
 - [x] immutable stylesheet response, one year cache, css content type

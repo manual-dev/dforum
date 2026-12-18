@@ -15,13 +15,15 @@ for (const [pathname, View] of Object.entries(appRoutes)) {
   registerView(pathname, View)
 }
 
+const notFoundView = getView()
+
 const viewRoutes = Object.fromEntries(
   Object.entries(appRoutes).map(([pathname, View]) => [
     pathname,
     {
       handler: viewHandler,
       View: getView(pathname),
-      styles: View.stylesheets
+      styles: View.stylesheet ? [View.stylesheet] : []
     }
   ])
 )
@@ -35,8 +37,8 @@ const routeDefinitions = {
   ...viewRoutes,
   '/*': {
     handler: viewHandler,
-    View: getView(),
-    styles: []
+    View: notFoundView,
+    styles: notFoundView.stylesheet ? [notFoundView.stylesheet] : []
   }
 }
 

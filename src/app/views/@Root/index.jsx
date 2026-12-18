@@ -1,13 +1,11 @@
-import css from './style'
-
 import LanguagePicker from '../LanguagePicker/index.jsx'
 
 export default ({
   children,
   frameworkScript,
   browserScripts,
-  documentStyles,
-  pageStyles,
+  rootStylesheet,
+  pageStylesheet,
   locale,
   locales,
   liveTopics
@@ -28,16 +26,15 @@ export default ({
       <body>
         <main
           id='main'
-          class={css.main}
+          class='main'
           tabindex='-1'
         >
-          {pageStyles.map((href) => (
+          {pageStylesheet && (
             <link
               rel='stylesheet'
-              href={href}
-              key={href}
+              href={pageStylesheet}
             />
-          ))}
+          )}
           {children}
           <LanguagePicker
             locale={locale}
@@ -52,13 +49,12 @@ export default ({
           ))}
         </main>
         <app-assets hidden>
-          {documentStyles.map((href) => (
+          {rootStylesheet && (
             <link
               rel='stylesheet'
-              href={href}
-              key={href}
+              href={rootStylesheet}
             />
-          ))}
+          )}
           <script
             type='module'
             src={frameworkScript}

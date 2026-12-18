@@ -1,88 +1,69 @@
-import { getStylesheetFile, registerStylesheet } from './registry.js'
+import { registerStylesheet } from './registry.js'
 
 import { ASSET_LOADER } from '../assets/files.js'
 import { registerBuiltAssets } from '../assets/loader.js'
 import { buildSync } from 'esbuild'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
-const stylesheetModules = new Map()
+const directory = path.dirname(fileURLToPath(import.meta.url))
+const appDirectory = path.resolve(directory, '../../app')
+const builtStylesheets = new Map()
 
-function buildStylesheet(url) {
-  if (stylesheetModules.has(url)) {
-    return stylesheetModules.get(url)
+export function buildStylesheet(files) {
+  const stylesheets = [...new Set(files)].filter(Boolean)
+
+  if (!stylesheets.length) {
+    return undefined
   }
 
-  const file = fileURLToPath(url)
+  const key = stylesheets.join('\n')
+  const cached = builtStylesheets.get(key)
+
+  if (cached) {
+    return cached.href
+  }
+
   const result = buildSync({
     stdin: {
-      contents: "import css from './style.css'; export default css",
-      resolveDir: path.dirname(file),
-      sourcefile: 'style.jsx'
+      contents: stylesheets
+        .map(
+          (file) =>
+            `@import ${JSON.stringify(path.relative(appDirectory, file))};`
+        )
+        .join('\n'),
+      resolveDir: appDirectory,
+      sourcefile: 'page.css',
+      loader: 'css'
     },
     bundle: true,
-    format: 'esm',
     outdir: 'memory',
     entryNames: '[hash]',
     assetNames: '[hash].[ext]',
     publicPath: '/public/file',
-    platform: 'node',
-    loader: { ...ASSET_LOADER, '.css': 'local-css' },
+    loader: { ...ASSET_LOADER, '.css': 'css' },
     write: false
   })
 
   registerBuiltAssets(result.outputFiles)
 
-  const stylesheet = result.outputFiles.find((file) =>
+  const output = result.outputFiles.find((file) =>
     file.path.endsWith('.css')
   )
 
-  const stylesheetId = stylesheet
-    ? path.basename(stylesheet.path, '.css')
-    : undefined
-  const stylesheetHref = stylesheetId
-    ? `/public/stylesheet?id=${encodeURIComponent(stylesheetId)}`
-    : undefined
-  const javascript = result.outputFiles.find((file) =>
-    file.path.endsWith('.js')
-  ).text
-
-  const module = {
-    javascript: `${javascript}\nexport const href = ${JSON.stringify(stylesheetHref)};`,
-    stylesheet: stylesheet
-      ? {
-          content: stylesheet.text,
-          id: stylesheetId,
-          href: stylesheetHref
-        }
-      : undefined
-  }
-
-  stylesheetModules.set(url, module)
-
-  if (module.stylesheet) {
-    registerStylesheet(module.stylesheet)
-  }
-
-  return module
-}
-
-export function getStylesheetForView(viewUrl) {
-  const file = getStylesheetFile(viewUrl)
-
-  if (!file) {
+  if (!output) {
     return undefined
   }
 
-  return buildStylesheet(pathToFileURL(file).href).stylesheet?.href
-}
-
-export default function loadStylesheet(url) {
-  const module = buildStylesheet(`${url}.css`)
-
-  return {
-    format: 'module',
-    shortCircuit: true,
-    source: module.javascript
+  const id = path.basename(output.path, '.css')
+  const stylesheet = {
+    id,
+    href: `/public/stylesheet?id=${encodeURIComponent(id)}`,
+    content: output.text
   }
+
+  registerStylesheet(stylesheet)
+  builtStylesheets.set(key, stylesheet)
+
+  return stylesheet.href
 }

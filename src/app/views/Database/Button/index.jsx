@@ -1,7 +1,7 @@
 export default () => {
   return (
     <>
-      <button>Click me</button>
+      <button class='button'>Click me</button>
     </>
   )
 }

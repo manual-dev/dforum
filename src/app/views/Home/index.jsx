@@ -1,11 +1,10 @@
 import { t } from '#i18n'
 import copy from './copy.js'
-import css from './style'
 
 export default () => {
   return (
     <>
-      <h1 class={css.title}>{t(copy.title)}</h1>
+      <h1 class='title'>{t(copy.title)}</h1>
       <p>{t(copy.description)}</p>
       <p>
         <a href='/api-demo'>{t(copy.api)}</a>

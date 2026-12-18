@@ -59,7 +59,7 @@ test('home page loads assets and dispatches browser events', async ({
     )
   )
 
-  expect(
-    contents.some((content) => content.includes('.style_title'))
-  ).toBe(true)
+  expect(contents.some((content) => content.includes('.title'))).toBe(
+    true
+  )
 })

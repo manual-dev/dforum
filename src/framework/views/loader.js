@@ -1,5 +1,5 @@
 import scanForModules from '../scanForModules.js'
-import { getStylesheetForView } from '../stylesheets/loader.js'
+import { getStylesheetFile } from '../stylesheets/registry.js'
 import { transformSync } from 'esbuild'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -25,11 +25,11 @@ export default function loadView(url, context, nextLoad) {
   const isView = views.has(path.resolve(file))
 
   let browserFile
-  let stylesheets = []
+  let stylesheet
   let scope
 
   if (isView) {
-    const stylesheet = getStylesheetForView(url)
+    stylesheet = getStylesheetFile(url)
 
     const colocatedBrowserFile = path.resolve(
       path.dirname(file),
@@ -40,7 +40,6 @@ export default function loadView(url, context, nextLoad) {
       ? colocatedBrowserFile
       : undefined
 
-    stylesheets = stylesheet ? [stylesheet] : []
     scope = path
       .relative(viewsDirectory, path.dirname(file))
       .split(path.sep)
@@ -56,7 +55,7 @@ export default function loadView(url, context, nextLoad) {
   }).code
 
   if (isView) {
-    javascript += `\nview_default.stylesheets = ${JSON.stringify(stylesheets)};\nview_default.apiScope = ${JSON.stringify(scope)};`
+    javascript += `\nview_default.stylesheet = ${JSON.stringify(stylesheet)};\nview_default.apiScope = ${JSON.stringify(scope)};`
 
     if (browserFile) {
       javascript += `\nview_default.browserFile = ${JSON.stringify(browserFile)};`
