@@ -13,6 +13,9 @@ export default () => {
         <a href='/live'>{t(copy.live)}</a>
       </p>
       <p>
+        <a href='/bus'>try the process event bus</a>
+      </p>
+      <p>
         <a href='/database'>{t(copy.database)}</a>
       </p>
       <button id='party'>{t(copy.party)}</button>

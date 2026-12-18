@@ -7,6 +7,7 @@
     "#http": "./src/framework/http/requestContext.jsx",
     "#i18n": "./src/framework/i18n/index.jsx",
     "#live": "./src/framework/live/index.jsx",
+    "#bus": "./src/framework/bus/index.jsx",
     "#jsx/jsx-runtime": "./src/framework/jsx/runtime.jsx",
     "#database": "./src/framework/database/index.jsx"
   },

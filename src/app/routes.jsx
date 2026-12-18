@@ -1,4 +1,5 @@
 import Api from './views/Api/index.jsx'
+import Bus from './views/Bus/index.jsx'
 import Database from './views/Database/index.jsx'
 import DatabaseRows from './views/Database/Rows/index.jsx'
 import DatabaseRun from './views/Database/Run/index.jsx'
@@ -11,5 +12,6 @@ export default {
   '/database/rows': DatabaseRows,
   '/database/run': DatabaseRun,
   '/api-demo': Api,
+  '/bus': Bus,
   '/live': Live
 }
