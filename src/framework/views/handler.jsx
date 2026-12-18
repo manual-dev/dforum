@@ -59,7 +59,7 @@ export default function viewHandler() {
 
   if (preloads.length) {
     response.writeEarlyHints({ [HTTP_HEADER.LINK]: preloads })
-    response.setHeader(HTTP_HEADER.LINK, preloads.join(', '))
+    // WHY: just commenting this out for now because double script loads.  response.setHeader(HTTP_HEADER.LINK, preloads.join(', '))
   }
 
   response.setHeader(
