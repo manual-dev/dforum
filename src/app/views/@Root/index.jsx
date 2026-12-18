@@ -1,8 +1,8 @@
 import css from './style'
 
-import LanguagePicker from '../language-picker/index.jsx'
+import LanguagePicker from '../LanguagePicker/index.jsx'
 
-export default function _root({
+export default ({
   children,
   frameworkScript,
   browserScripts,
@@ -11,7 +11,7 @@ export default function _root({
   locale,
   locales,
   liveTopics
-}) {
+}) => {
   return (
     <html
       lang={locale}

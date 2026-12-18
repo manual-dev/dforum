@@ -5,7 +5,7 @@ function refresh() {
   publish('live-demo')
 }
 
-export default function live() {
+export default () => {
   subscribe('live-demo')
 
   return (

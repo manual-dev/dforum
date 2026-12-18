@@ -8,18 +8,8 @@ import { fileURLToPath } from 'node:url'
 const directory = path.dirname(fileURLToPath(import.meta.url))
 const appDirectory = path.resolve(directory, '../../app')
 const viewsDirectory = path.resolve(appDirectory, 'views')
-const viewNames = new Map(
-  scanForModules('index.jsx').map((file) => {
-    const viewName = path
-      .basename(path.dirname(file))
-      .split('-')
-      .map((part, index) =>
-        index === 0 ? part : part[0].toUpperCase() + part.slice(1)
-      )
-      .join('')
-
-    return [path.resolve(file), viewName]
-  })
+const views = new Set(
+  scanForModules('index.jsx').map((file) => path.resolve(file))
 )
 
 export default function loadView(url, context, nextLoad) {
@@ -32,13 +22,13 @@ export default function loadView(url, context, nextLoad) {
   const source = loaded.source.toString()
 
   const file = fileURLToPath(url)
-  const viewName = viewNames.get(path.resolve(file))
+  const isView = views.has(path.resolve(file))
 
   let browserFile
   let stylesheets = []
   let scope
 
-  if (viewName) {
+  if (isView) {
     const stylesheet = getStylesheetForView(url)
 
     const colocatedBrowserFile = path.resolve(
@@ -61,14 +51,15 @@ export default function loadView(url, context, nextLoad) {
     loader: 'jsx',
     format: 'esm',
     jsx: 'automatic',
-    jsxImportSource: '#jsx'
+    jsxImportSource: '#jsx',
+    ...(isView ? { sourcefile: 'view.jsx' } : {})
   }).code
 
-  if (viewName) {
-    javascript += `\n${viewName}.stylesheets = ${JSON.stringify(stylesheets)};\n${viewName}.apiScope = ${JSON.stringify(scope)};`
+  if (isView) {
+    javascript += `\nview_default.stylesheets = ${JSON.stringify(stylesheets)};\nview_default.apiScope = ${JSON.stringify(scope)};`
 
     if (browserFile) {
-      javascript += `\n${viewName}.browserFile = ${JSON.stringify(browserFile)};`
+      javascript += `\nview_default.browserFile = ${JSON.stringify(browserFile)};`
     }
   }
 

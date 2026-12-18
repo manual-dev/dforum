@@ -11,7 +11,7 @@ test('home page loads assets and dispatches browser events', async ({
   ).toBeVisible()
 
   const scriptUrl = await page
-    .locator('script[type="module"]')
+    .locator('main script[type="module"]')
     .getAttribute('src')
 
   expect(scriptUrl).toContain('/public/script/')
@@ -53,7 +53,13 @@ test('home page loads assets and dispatches browser events', async ({
     )
   }
 
-  const pageStylesheet = await page.request.get(stylesheets[1])
+  const contents = await Promise.all(
+    stylesheets.map(async (href) =>
+      (await page.request.get(href)).text()
+    )
+  )
 
-  expect(await pageStylesheet.text()).toContain('.style_title')
+  expect(
+    contents.some((content) => content.includes('.style_title'))
+  ).toBe(true)
 })

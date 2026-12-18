@@ -15,7 +15,7 @@ function echo({ data }) {
   )
 }
 
-export default function api() {
+export default () => {
   return (
     <>
       <h1>try an api function</h1>

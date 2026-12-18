@@ -1,4 +1,4 @@
-import Document from '../../app/views/_root/index.jsx'
+import Document from '../../app/views/@Root/index.jsx'
 import {
   buildViewBrowserScripts,
   getFrameworkBrowserScript

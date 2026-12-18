@@ -1,4 +1,4 @@
-export default function button() {
+export default () => {
   return (
     <>
       <button>Click me</button>

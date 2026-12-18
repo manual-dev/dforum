@@ -1,6 +1,6 @@
 import { getContext } from '#http'
 
-export default function NotFound() {
+export default () => {
   getContext().response.statusCode = 404
 
   return (

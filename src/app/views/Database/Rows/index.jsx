@@ -1,6 +1,6 @@
 import { sql } from '#database'
 
-export default function rows() {
+export default () => {
   const rows = sql.all`
     SELECT name, type, ncol
     FROM pragma_table_list

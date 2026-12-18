@@ -2,7 +2,7 @@ import { t } from '#i18n'
 import copy from './copy.js'
 import css from './style'
 
-export default function home() {
+export default () => {
   return (
     <>
       <h1 class={css.title}>{t(copy.title)}</h1>
