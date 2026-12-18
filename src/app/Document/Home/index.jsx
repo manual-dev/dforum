@@ -1,21 +1,23 @@
+import { t } from '#i18n'
+import copy from './copy.js'
 import css from './style'
 
 export default function Home() {
   return (
     <>
-      <h1 class={css.title}>dforum</h1>
-      <p>a most excellent and manually coded forum software.</p>
+      <h1 class={css.title}>{t(copy.title)}</h1>
+      <p>{t(copy.description)}</p>
       <p>
-        <a href='/api-demo'>try the api form</a>
+        <a href='/api-demo'>{t(copy.api)}</a>
       </p>
       <p>
-        <a href='/live'>try live updates</a>
+        <a href='/live'>{t(copy.live)}</a>
       </p>
       <p>
-        <a href='/database'>try the database</a>
+        <a href='/database'>{t(copy.database)}</a>
       </p>
-      <button id='party'>Party!</button>
-      Markdown preview:
+      <button id='party'>{t(copy.party)}</button>
+      {t(copy.markdown)}
       <textarea id='text' />
       <div id='preview' />
     </>

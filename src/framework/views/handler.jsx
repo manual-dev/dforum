@@ -10,6 +10,7 @@ import {
   HTTP_STATUS,
   MIME_TYPE
 } from '../http/index.jsx'
+import { locales } from '../i18n/index.jsx'
 import { renderToString } from '../jsx/index.jsx'
 
 export default function viewHandler() {
@@ -61,6 +62,11 @@ export default function viewHandler() {
     response.setHeader(HTTP_HEADER.LINK, preloads.join(', '))
   }
 
+  response.setHeader(
+    HTTP_HEADER.VARY,
+    [HTTP_HEADER.APP_NAVIGATION, HTTP_HEADER.COOKIE].join(', ')
+  )
+
   response.writeHead(response.statusCode || HTTP_STATUS.OK, {
     [HTTP_HEADER.CONTENT_TYPE]: MIME_TYPE.HTML
   })
@@ -73,6 +79,8 @@ export default function viewHandler() {
         browserScripts: scripts,
         documentStyles: Document.stylesheets,
         pageStyles: [...context.pageStyles],
+        locale: context.locale,
+        locales,
         liveTopics: context.subscriptions
       })
     )

@@ -20,9 +20,12 @@ export const HTTP_HEADER = {
   APP_NAVIGATION: 'App-Navigation',
   CACHE_CONTROL: 'Cache-Control',
   CONTENT_TYPE: 'Content-Type',
+  CONTENT_LANGUAGE: 'Content-Language',
+  COOKIE: 'Cookie',
   LINK: 'Link',
   LOCATION: 'Location',
-  SET_COOKIE: 'Set-Cookie'
+  SET_COOKIE: 'Set-Cookie',
+  VARY: 'Vary'
 }
 
 export const MIME_TYPE = {

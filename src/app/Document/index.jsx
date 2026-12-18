@@ -1,3 +1,4 @@
+import LanguagePicker from './LanguagePicker/index.jsx'
 import css from './style'
 
 export default function Document({
@@ -6,11 +7,13 @@ export default function Document({
   browserScripts,
   documentStyles,
   pageStyles,
+  locale,
+  locales,
   liveTopics
 }) {
   return (
     <html
-      lang='en'
+      lang={locale}
       data-live={[...liveTopics].join(' ')}
     >
       <head>
@@ -35,6 +38,10 @@ export default function Document({
             />
           ))}
           {children}
+          <LanguagePicker
+            locale={locale}
+            locales={locales}
+          />
           {browserScripts.map((src) => (
             <script
               type='module'
