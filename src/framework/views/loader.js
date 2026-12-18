@@ -7,11 +7,19 @@ import { fileURLToPath } from 'node:url'
 
 const directory = path.dirname(fileURLToPath(import.meta.url))
 const appDirectory = path.resolve(directory, '../../app')
+const viewsDirectory = path.resolve(appDirectory, 'views')
 const viewNames = new Map(
-  scanForModules('index.jsx').map((file) => [
-    path.resolve(file),
-    path.basename(path.dirname(file))
-  ])
+  scanForModules('index.jsx').map((file) => {
+    const viewName = path
+      .basename(path.dirname(file))
+      .split('-')
+      .map((part, index) =>
+        index === 0 ? part : part[0].toUpperCase() + part.slice(1)
+      )
+      .join('')
+
+    return [path.resolve(file), viewName]
+  })
 )
 
 export default function loadView(url, context, nextLoad) {
@@ -44,7 +52,7 @@ export default function loadView(url, context, nextLoad) {
 
     stylesheets = stylesheet ? [stylesheet] : []
     scope = path
-      .relative(appDirectory, path.dirname(file))
+      .relative(viewsDirectory, path.dirname(file))
       .split(path.sep)
       .join('/')
   }

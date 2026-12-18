@@ -29,7 +29,7 @@ async function visit(event, url, preservePosition, background) {
       signal: event.signal,
       mode: 'same-origin',
       redirect: 'manual',
-      headers: { Accept: 'text/html', 'App-Navigation': '1' }
+      headers: { 'Accept': 'text/html', 'App-Navigation': '1' }
     })
 
     if (

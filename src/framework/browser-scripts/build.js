@@ -1,5 +1,7 @@
 import { registerBrowserScript } from './registry.js'
 
+import { ASSET_LOADER } from '../assets/files.js'
+import { registerBuiltAssets } from '../assets/loader.js'
 import { buildSync } from 'esbuild'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,6 +23,9 @@ function buildBrowserScript(file, entryNames = '[hash]') {
     bundle: true,
     format: 'esm',
     platform: 'browser',
+    publicPath: '/public/file',
+    assetNames: '[hash].[ext]',
+    loader: ASSET_LOADER,
     outdir: 'memory',
     entryNames,
     write: false
@@ -29,6 +34,8 @@ function buildBrowserScript(file, entryNames = '[hash]') {
   const output = result.outputFiles.find((file) =>
     file.path.endsWith('.js')
   )
+
+  registerBuiltAssets(result.outputFiles)
 
   const id = path.basename(output.path, '.js')
   const href = `/public/script/${id}.js`

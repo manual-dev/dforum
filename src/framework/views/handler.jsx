@@ -1,4 +1,4 @@
-import Document from '../../app/Document/index.jsx'
+import Document from '../../app/views/_root/index.jsx'
 import {
   buildViewBrowserScripts,
   getFrameworkBrowserScript
@@ -43,9 +43,7 @@ export default function viewHandler() {
   const appNavigation =
     request.headers[HTTP_HEADER.APP_NAVIGATION.toLowerCase()] === '1'
   const stylesheets = new Set([
-    ...(appNavigation
-      ? []
-      : ['/public/style.css', ...Document.stylesheets]),
+    ...(appNavigation ? [] : Document.stylesheets),
     ...context.pageStyles
   ])
   const preloads = [

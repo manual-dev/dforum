@@ -29,7 +29,7 @@ function setLanguage({ data }) {
     .end()
 }
 
-export default function LanguagePicker({ locale, locales }) {
+export default function languagePicker({ locale, locales }) {
   if (locales.length < 2) {
     return null
   }

@@ -1,7 +1,7 @@
 import { sql } from '#database'
 import { publish, subscribe } from '#live'
 
-import Button from '../Button/index.jsx'
+import Button from '../button/index.jsx'
 
 function getRows() {
   return sql.all`
@@ -20,7 +20,7 @@ function addRow({ data }) {
   publish('database')
 }
 
-export default function Run() {
+export default function run() {
   const rows = getRows()
 
   subscribe('database')

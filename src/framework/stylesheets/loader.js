@@ -1,5 +1,7 @@
 import { getStylesheetFile, registerStylesheet } from './registry.js'
 
+import { ASSET_LOADER } from '../assets/files.js'
+import { registerBuiltAssets } from '../assets/loader.js'
 import { buildSync } from 'esbuild'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -20,12 +22,16 @@ function buildStylesheet(url) {
     },
     bundle: true,
     format: 'esm',
-    loader: { '.css': 'local-css' },
     outdir: 'memory',
     entryNames: '[hash]',
+    assetNames: '[hash].[ext]',
+    publicPath: '/public/file',
     platform: 'node',
+    loader: { ...ASSET_LOADER, '.css': 'local-css' },
     write: false
   })
+
+  registerBuiltAssets(result.outputFiles)
 
   const stylesheet = result.outputFiles.find((file) =>
     file.path.endsWith('.css')

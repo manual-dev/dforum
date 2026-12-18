@@ -21,7 +21,7 @@ run with `npm start`.
 - [x] request context, async local storage carries request and response
 - [x] urlpattern router, first matching route wins, trailing slashes go away early
 - [x] route paramters, pathname and search groups already parsed by the pattern
-- [x] app routes, a plain object of path strings and views
+- [x] app views, a plain route object, files live under `app/views`
 - [x] framework routes, app routes spread beside stylesheet, script and not found handlers
 - [x] view handler, renders the view inside document, owns the page response
 - [x] component rendering, functions return jsx, no document or status work
@@ -95,12 +95,12 @@ run with `npm start`.
 - [x] immutable stylesheet response, one year cache, css content type
 - [x] browser bundle ids, esbuild hash, script content kept in memory
 - [x] script endpoint, immutable cache, javascript content type
-- [x] public directory, caddy serves plain files from app public
+- [x] colocated imported assets, hashed in memory and served below `/public`
 - [x] asset caching, one year immutable headers on id-addressed output
 - [ ] named build files, public urls contain output names instead of query ids
 - [ ] shared chunks, each compiled dependency once per url, drop unreachable output
-- [ ] browser imported files, hashed images, fonts and other file assets
-- [ ] css asset graph, collect fonts and images reached through imported stylesheets
+- [x] browser imported files, esbuild hashes images fonts and other file assets
+- [x] css asset graph, imported files are registered with the in-memory asset handler
 - [ ] font preloads, reachable fonts only, correct type and crossorigin
 - [ ] image preloads, synchronous images ready before an in-app page update
 - [ ] lazy images, keep them out of navigation's blocking asset set
@@ -150,10 +150,10 @@ run with `npm start`.
 - [x] memory-only esbuild output, server stays native node, browser and css only bundled
 - [x] hashed browser output, no generated build directory
 - [x] page browser entries, each nested browser.js gets its own bundle and id
-- [x] caddy routes dynamic framework assets to node, public files stay static
+- [x] caddy proxies requests to node, imported assets use the framework handler
 - [ ] local https, caddy certificate for loopback, no system trust changes at startup
 - [x] app and framework watch paths, node restarts when either changes
-- [ ] app discovery, scan views, browser files, styles, public assets and locales
+- [ ] app discovery, scan views, browser files, styles, and locales
 - [ ] app directory layout, nested view files and shared views resolved by imports
 - [ ] typed source analysis, resolve view imports, event exports and form targets
 - [ ] view analysis, collect icons api imports and browser handlers once

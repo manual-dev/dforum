@@ -1,6 +1,6 @@
 import { sql } from '#database'
 
-export default function Database() {
+export default function database() {
   const { version } = sql.get`SELECT sqlite_version() AS version`
 
   return (

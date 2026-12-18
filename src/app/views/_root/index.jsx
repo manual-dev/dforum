@@ -1,7 +1,8 @@
-import LanguagePicker from './LanguagePicker/index.jsx'
 import css from './style'
 
-export default function Document({
+import LanguagePicker from '../language-picker/index.jsx'
+
+export default function _root({
   children,
   frameworkScript,
   browserScripts,
@@ -51,10 +52,6 @@ export default function Document({
           ))}
         </main>
         <app-assets hidden>
-          <link
-            rel='stylesheet'
-            href='/public/style.css'
-          />
           {documentStyles.map((href) => (
             <link
               rel='stylesheet'

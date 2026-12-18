@@ -1,9 +1,9 @@
-import Api from './Document/Api/index.jsx'
-import Database from './Document/Database/index.jsx'
-import DatabaseRows from './Document/Database/Rows/index.jsx'
-import DatabaseRun from './Document/Database/Run/index.jsx'
-import Home from './Document/Home/index.jsx'
-import Live from './Document/Live/index.jsx'
+import Api from './views/api/index.jsx'
+import Database from './views/database/index.jsx'
+import DatabaseRows from './views/database/rows/index.jsx'
+import DatabaseRun from './views/database/run/index.jsx'
+import Home from './views/home/index.jsx'
+import Live from './views/live/index.jsx'
 
 export default {
   '/': Home,
