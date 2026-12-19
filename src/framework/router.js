@@ -1,4 +1,4 @@
-import { apiHandler } from './form.js'
+import { actionHandler } from './action-handler.js'
 
 import appRoutes from '../app/routes.jsx'
 import Document from '../app/views/@Root/index.jsx'
@@ -71,8 +71,8 @@ function buildViewManifest(View, clientScript) {
 
 export function createRoutes({ viewHandler, clientScript }) {
   const definitions = {
-    '/api?fn=:fn': { handler: apiHandler },
-    '/api': { handler: apiHandler },
+    '/api?fn=:fn': { handler: actionHandler },
+    '/api': { handler: actionHandler },
     ...Object.fromEntries(
       Object.entries(appRoutes).map(([pathname, View]) => [
         pathname,

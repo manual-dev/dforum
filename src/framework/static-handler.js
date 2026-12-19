@@ -37,7 +37,8 @@ function loadEntry(filePath) {
     zstdContent: hasZstd ? readFileSync(zstdPath) : null,
     zstdEtag: zstdStats ? makeEtag(zstdStats) : null,
     mimeType:
-      contentType(path.extname(filePath)) || 'application/octet-stream',
+      contentType(path.extname(filePath)) ||
+      'application/octet-stream',
     mapHeader: hasMap ? `${path.basename(filePath)}.map` : null
   }
 }
@@ -65,6 +66,7 @@ export function createStaticHandler(staticDir) {
     const pathname = decodeURIComponent(
       new URL(targetUrl, 'http://localhost').pathname
     )
+
     const filePath = path.resolve(root, `.${pathname}`)
 
     if (!filePath.startsWith(`${root}${path.sep}`)) {
@@ -99,7 +101,7 @@ export function createStaticHandler(staticDir) {
       'ETag': etag,
       'Vary': 'Accept-Encoding',
       ...(useZstd ? { 'Content-Encoding': 'zstd' } : {}),
-      ...(entry.mapHeader ? { 'SourceMap': entry.mapHeader } : {})
+      ...(entry.mapHeader ? { SourceMap: entry.mapHeader } : {})
     }
 
     if (request.headers['if-none-match'] === etag) {

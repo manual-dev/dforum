@@ -9,7 +9,10 @@ import {
 } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { constants as zlibConstants, zstdCompressSync } from 'node:zlib'
+import {
+  constants as zlibConstants,
+  zstdCompressSync
+} from 'node:zlib'
 
 const frameworkDirectory = path.dirname(
   fileURLToPath(import.meta.url)
@@ -68,7 +71,10 @@ function compressFile(filePath) {
 
   const content = readFileSync(filePath)
 
-  writeFileSync(`${filePath}.zst`, zstdCompressSync(content, zstdOptions))
+  writeFileSync(
+    `${filePath}.zst`,
+    zstdCompressSync(content, zstdOptions)
+  )
 }
 
 function buildBrowserBundle(staticDir, options) {
