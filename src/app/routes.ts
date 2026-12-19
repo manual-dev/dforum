@@ -5,6 +5,7 @@ import DatabaseRows from './views/Database/Rows/index.tsx'
 import DatabaseRun from './views/Database/Run/index.tsx'
 import Home from './views/Home/index.tsx'
 import Live from './views/Live/index.tsx'
+import Media from './views/Media/index.tsx'
 
 export default {
   '/': Home,
@@ -13,5 +14,6 @@ export default {
   '/database/run': DatabaseRun,
   '/assets': Assets,
   '/api-demo': Api,
-  '/live': Live
+  '/live': Live,
+  '/media-demo': Media
 }

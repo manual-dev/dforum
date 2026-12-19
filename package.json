@@ -8,7 +8,8 @@
     "#i18n": "./src/framework/i18n.ts",
     "#live": "./src/framework/live.ts",
     "#jsx/jsx-runtime": "./src/framework/jsx.ts",
-    "#database": "./src/framework/database.ts"
+    "#database": "./src/framework/database.ts",
+    "#media": "./src/framework/media.ts"
   },
   "scripts": {
     "start": "node --watch --watch-path=src/framework src/framework/start.ts",
@@ -20,7 +21,7 @@
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "@types/mime-types": "^3.0.1",
-    "@types/node": "^26.6.13",
+    "@types/node": "26.6.12",
     "@types/ws": "^8.18.2",
     "oxlint": "^1.98.0",
     "prettier": "^3.10.3",
@@ -36,6 +37,7 @@
     "markdown-it": "^15.1.0",
     "mime-types": "^3.0.2",
     "morphdom": "^2.7.8",
+    "sharp": "^0.35.6",
     "ws": "8.23.2"
   }
 }

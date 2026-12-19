@@ -1,0 +1,148 @@
+.media-demo {
+  max-inline-size: 62rem;
+  margin-inline: auto;
+  padding: 1.5rem 1.25rem 3rem;
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  color: #141923;
+}
+
+.media-header {
+  margin-block-end: 1.25rem;
+
+  h1 {
+    margin: 0.25rem 0;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.media-subtitle {
+  color: #5a6475;
+}
+
+.media-upload-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  margin-block-end: 1.5rem;
+  border: 1px dashed #94a3b8;
+  border-radius: 10px;
+  background: #f8fafc;
+
+  button {
+    padding: 0.55rem 1rem;
+    border: 1px solid #1d4ed8;
+    border-radius: 8px;
+    background: #1d4ed8;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.media-dropzone {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 500;
+}
+
+.media-empty {
+  padding: 2rem 1rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  color: #5a6475;
+  text-align: center;
+}
+
+.media-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.media-card {
+  overflow: hidden;
+  border: 1px solid #dfe4ec;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.media-preview {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 24rem;
+  object-fit: contain;
+  background: #f1f5f9;
+}
+
+.media-body {
+  padding: 1rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.media-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    word-break: break-word;
+  }
+}
+
+.media-meta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #5a6475;
+}
+
+.media-variants {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  th,
+  td {
+    padding: 0.35rem 0.5rem;
+    border-block-end: 1px solid #e2e8f0;
+    text-align: start;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.media-link-button {
+  font-size: 0.9rem;
+  color: #1d4ed8;
+}
+
+.media-delete-button {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}

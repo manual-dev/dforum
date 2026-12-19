@@ -1,4 +1,9 @@
 import { actionHandler } from './action-handler.ts'
+import {
+  mediaHandler,
+  originalMediaHandler,
+  uploadHandler
+} from './media-handler.ts'
 
 import type {
   CompiledRoute,
@@ -94,6 +99,9 @@ export function createRoutes({
   const definitions: Record<string, RouteDefinition> = {
     '/api?fn=:fn': { handler: actionHandler },
     '/api': { handler: actionHandler },
+    '/upload': { handler: uploadHandler },
+    '/media/:id/original': { handler: originalMediaHandler },
+    '/media/:file': { handler: mediaHandler },
     ...Object.fromEntries(
       Object.entries(appRoutes).map(([pathname, View]) => [
         pathname,

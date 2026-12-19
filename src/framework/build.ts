@@ -86,7 +86,8 @@ const FRAMEWORK_IMPORT_MAP = new Map<string, string>([
   ['#i18n', './i18n.ts'],
   ['#live', './live.ts'],
   ['#jsx/jsx-runtime', './jsx.ts'],
-  ['#database', './database.ts']
+  ['#database', './database.ts'],
+  ['#media', './media.ts']
 ])
 
 function compressFile(filePath: string): void {
