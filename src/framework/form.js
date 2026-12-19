@@ -30,6 +30,7 @@ function getFormFields(form) {
 
 async function* formBody(limit) {
   const { request } = getContext()
+
   let size = 0
 
   for await (const chunk of request.iterator({
@@ -51,7 +52,8 @@ async function readForm() {
   try {
     const contentType = request.headers['content-type']
     const limit =
-      contentType && FORM_LIMITS.get(new MIMEType(contentType).essence)
+      contentType &&
+      FORM_LIMITS.get(new MIMEType(contentType).essence)
 
     if (!limit) {
       request.resume()

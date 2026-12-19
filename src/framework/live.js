@@ -3,6 +3,16 @@ import { getContext } from '#http'
 const subscribers = new Map()
 const invalidTopic = /[\s\0]/u
 
+function removeSubscriber(subscribers, topic, send) {
+  const clients = subscribers.get(topic)
+
+  clients?.delete(send)
+
+  if (!clients?.size) {
+    subscribers.delete(topic)
+  }
+}
+
 export function subscribe(topic) {
   const topics = getContext().subscriptions
 
@@ -34,23 +44,13 @@ export function publish(topic) {
 export function createLiveConnection(send) {
   let topics = new Set()
 
-  function remove(topic) {
-    const clients = subscribers.get(topic)
-
-    clients?.delete(send)
-
-    if (!clients?.size) {
-      subscribers.delete(topic)
-    }
-  }
-
   return {
     update(message) {
       const next = new Set(message.split(' ').filter(Boolean))
 
       for (const topic of topics) {
         if (!next.has(topic)) {
-          remove(topic)
+          removeSubscriber(subscribers, topic, send)
         }
       }
 
@@ -71,7 +71,7 @@ export function createLiveConnection(send) {
     },
     close() {
       for (const topic of topics) {
-        remove(topic)
+        removeSubscriber(subscribers, topic, send)
       }
     }
   }

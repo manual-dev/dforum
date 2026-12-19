@@ -13,12 +13,15 @@ test('the route stylesheet includes nested component styles', async ({
     stylesheets.map((stylesheet) => page.request.get(stylesheet))
   )
 
-  const css = await Promise.all(responses.map((response) => response.text()))
+  const css = await Promise.all(
+    responses.map((response) => response.text())
+  )
+
   const contents = css.join('\n')
 
-  expect(responses.every((response) => response.status() === 200)).toBe(
-    true
-  )
+  expect(
+    responses.every((response) => response.status() === 200)
+  ).toBe(true)
 
   expect(contents).toContain('.main')
   expect(contents).toContain('.button')

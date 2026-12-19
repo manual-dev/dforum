@@ -4,8 +4,10 @@ import appRoutes from '../app/routes.jsx'
 import Document from '../app/views/@Root/index.jsx'
 import NotFound from '../app/views/NotFound/index.jsx'
 
+const trailingSlashes = /\/+$/u
+
 function removeTrailingSlashes(pathname) {
-  return pathname.replace(/\/+$/u, '') || '/'
+  return pathname.replace(trailingSlashes, '') || '/'
 }
 
 export function formatPreloadLinks(stylesheets, assets, scripts) {
@@ -67,7 +69,11 @@ function buildViewManifest(View, clientScript) {
   }
 }
 
-export function createRoutes({ fileHandler, viewHandler, clientScript }) {
+export function createRoutes({
+  fileHandler,
+  viewHandler,
+  clientScript
+}) {
   const definitions = {
     '/api?fn=:fn': { handler: apiHandler },
     '/api': { handler: apiHandler },

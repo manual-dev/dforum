@@ -38,11 +38,13 @@ function runPageScript(source, main, signal) {
       once: true,
       signal
     })
+
     script.addEventListener(
       'error',
       () => reject(new Error(`Could not load ${script.src}`)),
       { once: true, signal }
     )
+
     signal.addEventListener(
       'abort',
       () => {
@@ -119,7 +121,7 @@ async function visit(event, url, preservePosition, background) {
       signal: event.signal,
       mode: 'same-origin',
       redirect: 'manual',
-      headers: { Accept: 'text/html', 'App-Navigation': '1' }
+      headers: { 'Accept': 'text/html', 'App-Navigation': '1' }
     })
 
     if (
@@ -174,5 +176,9 @@ function navigate(event) {
 }
 
 window.navigation?.addEventListener('navigate', navigate)
-window.navigation?.addEventListener('navigatesuccess', enableClientMarks)
+window.navigation?.addEventListener(
+  'navigatesuccess',
+  enableClientMarks
+)
+
 enableClientMarks()

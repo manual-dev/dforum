@@ -61,9 +61,10 @@ function viewHandler() {
 
   if (request.method !== 'GET') {
     response.writeHead(StatusCodes.METHOD_NOT_ALLOWED, {
-      Allow: 'GET',
+      'Allow': 'GET',
       'Content-Type': 'text/plain; charset=utf-8'
     })
+
     response.end('Method not allowed')
 
     return
@@ -84,7 +85,8 @@ function viewHandler() {
 
   if (!appNavigation) {
     const hasDynamicAssets =
-      context.pageStylesheets.size !== manifest.baseStylesheets.length ||
+      context.pageStylesheets.size !==
+        manifest.baseStylesheets.length ||
       context.browserScripts.size !== manifest.baseScripts.length ||
       context.preloadAssets.size !== manifest.fullAssets.size
     const preloads = hasDynamicAssets
@@ -148,6 +150,7 @@ export async function handleRequest(request, response) {
     response.writeHead(StatusCodes.INTERNAL_SERVER_ERROR, {
       'Content-Type': 'text/plain; charset=utf-8'
     })
+
     response.end('Internal server error')
   }
 }

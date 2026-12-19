@@ -32,9 +32,9 @@ test('home page loads assets and dispatches browser events', async ({
   )
 
   await page.locator('#text').fill('# markdown works')
-  await expect(
-    page.locator('#preview h1')
-  ).toHaveText('markdown works')
+  await expect(page.locator('#preview h1')).toHaveText(
+    'markdown works'
+  )
 
   const stylesheets = await page
     .locator('link[rel="stylesheet"]')

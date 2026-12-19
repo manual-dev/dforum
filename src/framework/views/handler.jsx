@@ -115,7 +115,8 @@ export default function viewHandler() {
 
   if (!appNavigation) {
     const hasDynamicAssets =
-      context.pageStylesheets.size !== manifest.baseStylesheets.length ||
+      context.pageStylesheets.size !==
+        manifest.baseStylesheets.length ||
       context.browserScripts.size !== manifest.baseScripts.length ||
       context.preloadAssets.size !== manifest.fullAssets.size
     const preloads = hasDynamicAssets

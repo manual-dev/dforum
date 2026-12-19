@@ -5,10 +5,13 @@ function getEarlyHints() {
   return new Promise((resolve, reject) => {
     let links
 
-    const request = get('http://127.0.0.1:3030/assets', (response) => {
-      response.resume()
-      response.on('end', () => resolve(links))
-    })
+    const request = get(
+      'http://127.0.0.1:3030/assets',
+      (response) => {
+        response.resume()
+        response.on('end', () => resolve(links))
+      }
+    )
 
     request.on('information', (response) => {
       if (response.statusCode === 103) {

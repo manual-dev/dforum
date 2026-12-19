@@ -4,9 +4,15 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const frameworkDirectory = path.dirname(fileURLToPath(import.meta.url))
+const frameworkDirectory = path.dirname(
+  fileURLToPath(import.meta.url)
+)
+
 const rootDirectory = path.resolve(frameworkDirectory, '../..')
-const cacheDirectory = path.join(rootDirectory, 'node_modules/.cache/dforum')
+const cacheDirectory = path.join(
+  rootDirectory,
+  'node_modules/.cache/dforum'
+)
 
 mkdirSync(cacheDirectory, { recursive: true })
 

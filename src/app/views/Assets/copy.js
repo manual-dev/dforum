@@ -1,7 +1,10 @@
 import { defineMessages } from '@formatjs/intl'
 
 export default defineMessages({
-  title: { id: 'assets.title', defaultMessage: 'colocated view assets' },
+  title: {
+    id: 'assets.title',
+    defaultMessage: 'colocated view assets'
+  },
   description: {
     id: 'assets.description',
     defaultMessage:

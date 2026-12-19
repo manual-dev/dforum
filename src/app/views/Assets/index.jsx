@@ -3,7 +3,7 @@ import copy from './copy.js'
 import poster from './poster.svg'
 
 export default () => (
-  <article class='assetDemo'>
+  <article class='asset-demo'>
     <h1>{t(copy.title)}</h1>
     <p>{t(copy.description)}</p>
     <img

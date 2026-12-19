@@ -5,14 +5,38 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const frameworkDirectory = path.dirname(fileURLToPath(import.meta.url))
+const frameworkDirectory = path.dirname(
+  fileURLToPath(import.meta.url)
+)
+
 const rootDirectory = path.resolve(frameworkDirectory, '../..')
 const viewsDirectory = path.resolve(rootDirectory, 'src/app/views')
+const anyPath = /.*/u
+const viewIndex = /index\.jsx$/u
 
 const ASSET_EXTENSIONS = [
-  '.avif', '.gif', '.ico', '.jpeg', '.jpg', '.mp3', '.mp4', '.mov',
-  '.ogg', '.otf', '.pdf', '.png', '.svg', '.ttf', '.vtt', '.wav',
-  '.webm', '.webp', '.wasm', '.woff', '.woff2', '.xml'
+  '.avif',
+  '.gif',
+  '.ico',
+  '.jpeg',
+  '.jpg',
+  '.mp3',
+  '.mp4',
+  '.mov',
+  '.ogg',
+  '.otf',
+  '.pdf',
+  '.png',
+  '.svg',
+  '.ttf',
+  '.vtt',
+  '.wav',
+  '.webm',
+  '.webp',
+  '.wasm',
+  '.woff',
+  '.woff2',
+  '.xml'
 ]
 const ASSET_EXTENSION_SET = new Set(ASSET_EXTENSIONS)
 const ASSET_LOADERS = Object.fromEntries(
@@ -51,10 +75,16 @@ function buildBrowserBundle(files, options) {
 
 function buildViewAssets(files, clientScript, directory) {
   const hasBrowser = existsSync(path.resolve(directory, 'browser.js'))
-  const hasStylesheet = existsSync(path.resolve(directory, 'style.css'))
+  const hasStylesheet = existsSync(
+    path.resolve(directory, 'style.css')
+  )
 
   if (!hasBrowser && !hasStylesheet) {
-    return { browserScript: undefined, stylesheet: undefined, assets: [] }
+    return {
+      browserScript: undefined,
+      stylesheet: undefined,
+      assets: []
+    }
   }
 
   const imports = [
@@ -78,6 +108,7 @@ function buildViewAssets(files, clientScript, directory) {
   const stylesheetOutput = outputFiles.find((file) =>
     file.path.endsWith('.css')
   )
+
   const assets = []
 
   for (const file of outputFiles) {
@@ -117,7 +148,7 @@ export function createAssetsPlugin(files, clientScript) {
   return {
     name: 'dforum-build',
     setup(build) {
-      build.onResolve({ filter: /.*/ }, (args) => {
+      build.onResolve({ filter: anyPath }, (args) => {
         if (
           args.namespace === 'file' &&
           args.kind === 'import-statement' &&
@@ -132,23 +163,27 @@ export function createAssetsPlugin(files, clientScript) {
         return undefined
       })
 
-      build.onLoad({ filter: /.*/, namespace: 'dforum-asset' }, (args) => {
-        const content = readFileSync(args.path)
-        const extension = path.extname(args.path)
-        const id = `${createHash('sha256').update(content).digest('hex').slice(0, 16)}${extension}`
+      build.onLoad(
+        { filter: anyPath, namespace: 'dforum-asset' },
+        (args) => {
+          const content = readFileSync(args.path)
+          const extension = path.extname(args.path)
+          const id = `${createHash('sha256').update(content).digest('hex').slice(0, 16)}${extension}`
 
-        files.set(id, {
-          content,
-          mimeType: contentType(extension) || 'application/octet-stream'
-        })
+          files.set(id, {
+            content,
+            mimeType:
+              contentType(extension) || 'application/octet-stream'
+          })
 
-        return {
-          loader: 'js',
-          contents: `export default ${JSON.stringify(`/public/file/${id}`)}`
+          return {
+            loader: 'js',
+            contents: `export default ${JSON.stringify(`/public/file/${id}`)}`
+          }
         }
-      })
+      )
 
-      build.onResolve({ filter: /index\.jsx$/ }, (args) => {
+      build.onResolve({ filter: viewIndex }, (args) => {
         if (args.namespace === 'dforum-view') {
           return { path: args.path, namespace: 'file' }
         }
@@ -165,44 +200,60 @@ export function createAssetsPlugin(files, clientScript) {
         return undefined
       })
 
-      build.onLoad({ filter: /.*/, namespace: 'dforum-view' }, (args) => {
-        const viewDirectory = path.dirname(args.path)
-        const assets = buildViewAssets(files, clientScript, viewDirectory)
-        const apiScope = path
-          .relative(viewsDirectory, viewDirectory)
-          .split(path.sep)
-          .join('/')
-        const metadata = {
-          apiScope,
-          ...(assets.stylesheet ? { stylesheet: assets.stylesheet } : {}),
-          ...(assets.browserScript
-            ? { browserScript: assets.browserScript }
-            : {}),
-          ...(assets.assets.length ? { assets: assets.assets } : {})
-        }
+      build.onLoad(
+        { filter: anyPath, namespace: 'dforum-view' },
+        (args) => {
+          const viewDirectory = path.dirname(args.path)
+          const assets = buildViewAssets(
+            files,
+            clientScript,
+            viewDirectory
+          )
 
-        return {
-          loader: 'js',
-          resolveDir: viewDirectory,
-          contents: [
-            `import View from ${JSON.stringify(args.path)}`,
-            `Object.assign(View, ${JSON.stringify(metadata)})`,
-            `export default View`
-          ].join('\n')
+          const apiScope = path
+            .relative(viewsDirectory, viewDirectory)
+            .split(path.sep)
+            .join('/')
+
+          const metadata = {
+            apiScope,
+            ...(assets.stylesheet
+              ? { stylesheet: assets.stylesheet }
+              : {}),
+            ...(assets.browserScript
+              ? { browserScript: assets.browserScript }
+              : {}),
+            ...(assets.assets.length ? { assets: assets.assets } : {})
+          }
+
+          return {
+            loader: 'js',
+            resolveDir: viewDirectory,
+            contents: [
+              `import View from ${JSON.stringify(args.path)}`,
+              `Object.assign(View, ${JSON.stringify(metadata)})`,
+              `export default View`
+            ].join('\n')
+          }
         }
-      })
+      )
     }
   }
 }
 
 export function buildClient() {
   const files = new Map()
-  const clientEntry = path.resolve(frameworkDirectory, 'client/index.js')
+  const clientEntry = path.resolve(
+    frameworkDirectory,
+    'client/index.js'
+  )
+
   const outputFiles = buildBrowserBundle(files, {
     entryPoints: [clientEntry],
     loader: ASSET_LOADERS,
     entryNames: 'client-[hash]'
   })
+
   const output = outputFiles.find((file) => file.path.endsWith('.js'))
 
   return {

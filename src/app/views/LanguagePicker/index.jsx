@@ -18,7 +18,7 @@ function setLanguage({ data }) {
 
   response
     .writeHead(StatusCodes.SEE_OTHER, {
-      Location: url ? `${url.pathname}${url.search}` : '/',
+      'Location': url ? `${url.pathname}${url.search}` : '/',
       'Set-Cookie': `dforum-locale=${data.locale}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`
     })
     .end()
