@@ -11,10 +11,15 @@ function syncSubscriptions() {
     return
   }
 
-  const pageTopics = document.documentElement.dataset.live ?? ''
-  const topics = isLocal ? `${pageTopics} __dev`.trim() : pageTopics
+  const topics = (document.documentElement.dataset.live ?? '')
+    .split(' ')
+    .filter(Boolean)
 
-  socket.send(topics)
+  if (isLocal) {
+    topics.push('__dev')
+  }
+
+  socket.send(topics.join(' '))
 }
 
 socket.addEventListener('open', syncSubscriptions)

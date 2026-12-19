@@ -323,6 +323,93 @@ export async function buildServerEntry(
   return client
 }
 
+const FRAMEWORK_IMPORT_MAP = new Map([
+  ['#http', './http.js'],
+  ['#i18n', './i18n.js'],
+  ['#live', './live.js'],
+  ['#jsx/jsx-runtime', './jsx.js'],
+  ['#database', './database.js']
+])
+
+export async function watchAppBundle(
+  outFile,
+  onRebuild,
+  client = buildClient()
+) {
+  let isFirstBuild = true
+  const outDir = path.dirname(outFile)
+
+  const externalsPlugin = {
+    name: 'dforum-framework-externals',
+    setup(buildInstance) {
+      buildInstance.onResolve({ filter: /^#/ }, (args) => {
+        const target = FRAMEWORK_IMPORT_MAP.get(args.path)
+
+        if (!target) {
+          return undefined
+        }
+
+        const absolute = path.resolve(frameworkDirectory, target)
+        const relative = path
+          .relative(outDir, absolute)
+          .split(path.sep)
+          .join('/')
+
+        return {
+          path: relative.startsWith('.') ? relative : `./${relative}`,
+          external: true
+        }
+      })
+    }
+  }
+
+  const notifyPlugin = {
+    name: 'dforum-notify-rebuild',
+    setup(buildInstance) {
+      buildInstance.onEnd(async (result) => {
+        if (isFirstBuild) {
+          isFirstBuild = false
+
+          return
+        }
+
+        if (result.errors.length === 0) {
+          await onRebuild(client)
+        }
+      })
+    }
+  }
+
+  const ctx = await context({
+    stdin: {
+      contents: [
+        `export { default as appRoutes } from './src/app/routes.jsx'`,
+        `export { default as Document } from './src/app/views/@Root/index.jsx'`,
+        `export { default as NotFound } from './src/app/views/NotFound/index.jsx'`
+      ].join('\n'),
+      resolveDir: rootDirectory,
+      sourcefile: 'dforum-app-entry.js'
+    },
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    packages: 'external',
+    jsx: 'automatic',
+    jsxImportSource: '#jsx',
+    outfile: outFile,
+    plugins: [
+      externalsPlugin,
+      createAssetsPlugin(client.staticDir, client.clientScript),
+      notifyPlugin
+    ]
+  })
+
+  await ctx.rebuild()
+  await ctx.watch()
+
+  return { ...client, ctx }
+}
+
 export async function watchServerEntry(
   entryFile,
   outFile,

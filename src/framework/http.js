@@ -12,8 +12,7 @@ import { WebSocket, WebSocketServer } from 'ws'
 
 export { closeDatabase, openDatabase, publish }
 
-export const requests = (globalThis.__dforumRequests ??=
-  new AsyncLocalStorage())
+export const requests = new AsyncLocalStorage()
 
 export function getContext() {
   const context = requests.getStore()
@@ -138,13 +137,27 @@ export function setRoutes(nextRoutes) {
   activeRoutes = nextRoutes
 }
 
-export function buildActiveRoutes(clientScript = '') {
-  return createRoutes({ viewHandler, clientScript })
+export function buildActiveRoutes({
+  appRoutes,
+  Document,
+  NotFound,
+  clientScript = ''
+}) {
+  return createRoutes({
+    appRoutes,
+    Document,
+    NotFound,
+    viewHandler,
+    clientScript
+  })
 }
 
 export function startHttpServer({
   staticDir,
   clientScript = '',
+  appRoutes,
+  Document,
+  NotFound,
   port = 3030,
   host = '127.0.0.1'
 } = {}) {
@@ -152,8 +165,10 @@ export function startHttpServer({
     ? createStaticHandler(staticDir)
     : undefined
 
-  activeRoutes = createRoutes({
-    viewHandler,
+  activeRoutes = buildActiveRoutes({
+    appRoutes,
+    Document,
+    NotFound,
     clientScript
   })
 

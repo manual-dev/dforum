@@ -1,7 +1,11 @@
-import { getRoute } from './http.js'
+import { buildActiveRoutes, getRoute, setRoutes } from './http.js'
 
+import appRoutes from '../app/routes.jsx'
+import NotFound from '../app/views/NotFound/index.jsx'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+
+setRoutes(buildActiveRoutes({ appRoutes, NotFound }))
 
 test('returns the home view route', () => {
   const route = getRoute('/')

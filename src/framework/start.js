@@ -1,4 +1,12 @@
-import { buildClient, watchServerEntry } from './build.js'
+import { buildClient, watchAppBundle } from './build.js'
+import { closeDatabase, openDatabase } from './database.js'
+import {
+  buildActiveRoutes,
+  clearStaticCache,
+  setRoutes,
+  startHttpServer
+} from './http.js'
+import { publish } from './live.js'
 
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -15,38 +23,44 @@ const cacheDirectory = path.join(
 
 mkdirSync(cacheDirectory, { recursive: true })
 
-const outFile = path.join(cacheDirectory, 'http.mjs')
-const outFileUrl = pathToFileURL(outFile).href
+const appOutFile = path.join(cacheDirectory, 'app.mjs')
+const appOutFileUrl = pathToFileURL(appOutFile).href
 const client = buildClient()
 
-let httpModule
-
 async function onRebuild({ clientScript }) {
-  if (!httpModule) {
-    return
-  }
+  clearStaticCache()
 
-  httpModule.clearStaticCache()
+  const updated = await import(`${appOutFileUrl}?v=${Date.now()}`)
 
-  const updated = await import(`${outFileUrl}?v=${Date.now()}`)
-
-  httpModule.setRoutes(updated.buildActiveRoutes(clientScript))
-  httpModule.publish('__dev')
+  setRoutes(
+    buildActiveRoutes({
+      appRoutes: updated.appRoutes,
+      Document: updated.Document,
+      NotFound: updated.NotFound,
+      clientScript
+    })
+  )
+  publish('__dev')
 }
 
-const { staticDir, clientScript, ctx } = await watchServerEntry(
-  path.resolve(frameworkDirectory, 'http.js'),
-  outFile,
+const { staticDir, clientScript, ctx } = await watchAppBundle(
+  appOutFile,
   onRebuild,
   client
 )
+const initialApp = await import(appOutFileUrl)
 
-httpModule = await import(outFileUrl)
-httpModule.openDatabase()
+openDatabase()
 
-const server = httpModule.startHttpServer({ staticDir, clientScript })
+const server = startHttpServer({
+  staticDir,
+  clientScript,
+  appRoutes: initialApp.appRoutes,
+  Document: initialApp.Document,
+  NotFound: initialApp.NotFound
+})
 
 server.once('close', () => {
   void ctx.dispose()
-  httpModule.closeDatabase()
+  closeDatabase()
 })

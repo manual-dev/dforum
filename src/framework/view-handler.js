@@ -3,7 +3,6 @@ import { locales } from './i18n.js'
 import { renderToString } from './jsx.js'
 import { formatPreloadLinks } from './router.js'
 
-import Document from '../app/views/@Root/index.jsx'
 import { StatusCodes } from 'http-status-codes'
 import {
   constants as zlibConstants,
@@ -17,7 +16,7 @@ const dynamicZstdOptions = {
 
 export function viewHandler() {
   const context = getContext()
-  const { request, response, View, manifest } = context
+  const { request, response, View, Document, manifest } = context
 
   if (request.method !== 'GET') {
     response.writeHead(StatusCodes.METHOD_NOT_ALLOWED, {
