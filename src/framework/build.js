@@ -1,4 +1,4 @@
-import { build, buildSync } from 'esbuild'
+import { build, buildSync, context } from 'esbuild'
 import { lookup } from 'mime-types'
 import { createHash } from 'node:crypto'
 import {
@@ -257,9 +257,15 @@ export function createAssetsPlugin(staticDir, clientScript) {
             ...(assets.assets.length ? { assets: assets.assets } : {})
           }
 
+          const watchFiles = ['browser.js', 'style.css']
+            .map((file) => path.resolve(viewDirectory, file))
+            .filter((file) => existsSync(file))
+
           return {
             loader: 'js',
             resolveDir: viewDirectory,
+            watchDirs: [viewDirectory],
+            watchFiles,
             contents: [
               `import View from ${JSON.stringify(args.path)}`,
               `Object.assign(View, ${JSON.stringify(metadata)})`,
@@ -315,4 +321,50 @@ export async function buildServerEntry(
   })
 
   return client
+}
+
+export async function watchServerEntry(
+  entryFile,
+  outFile,
+  onRebuild,
+  client = buildClient()
+) {
+  let isFirstBuild = true
+
+  const notifyPlugin = {
+    name: 'dforum-notify-rebuild',
+    setup(buildInstance) {
+      buildInstance.onEnd(async (result) => {
+        if (isFirstBuild) {
+          isFirstBuild = false
+
+          return
+        }
+
+        if (result.errors.length === 0) {
+          await onRebuild(client)
+        }
+      })
+    }
+  }
+
+  const ctx = await context({
+    entryPoints: [entryFile],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    packages: 'external',
+    jsx: 'automatic',
+    jsxImportSource: '#jsx',
+    outfile: outFile,
+    plugins: [
+      createAssetsPlugin(client.staticDir, client.clientScript),
+      notifyPlugin
+    ]
+  })
+
+  await ctx.rebuild()
+  await ctx.watch()
+
+  return { ...client, ctx }
 }

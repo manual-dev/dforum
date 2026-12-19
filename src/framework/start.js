@@ -1,4 +1,4 @@
-import { buildClient, buildServerEntry } from './build.js'
+import { buildClient, watchServerEntry } from './build.js'
 
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -7,7 +7,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const frameworkDirectory = path.dirname(
   fileURLToPath(import.meta.url)
 )
-
 const rootDirectory = path.resolve(frameworkDirectory, '../..')
 const cacheDirectory = path.join(
   rootDirectory,
@@ -17,18 +16,37 @@ const cacheDirectory = path.join(
 mkdirSync(cacheDirectory, { recursive: true })
 
 const outFile = path.join(cacheDirectory, 'http.mjs')
-const { staticDir, clientScript } = await buildServerEntry(
+const outFileUrl = pathToFileURL(outFile).href
+const client = buildClient()
+
+let httpModule
+
+async function onRebuild({ clientScript }) {
+  if (!httpModule) {
+    return
+  }
+
+  httpModule.clearStaticCache()
+
+  const updated = await import(`${outFileUrl}?v=${Date.now()}`)
+
+  httpModule.setRoutes(updated.buildActiveRoutes(clientScript))
+  httpModule.publish('__dev')
+}
+
+const { staticDir, clientScript, ctx } = await watchServerEntry(
   path.resolve(frameworkDirectory, 'http.js'),
   outFile,
-  buildClient()
+  onRebuild,
+  client
 )
 
-const { closeDatabase, openDatabase, startHttpServer } = await import(
-  pathToFileURL(outFile).href
-)
+httpModule = await import(outFileUrl)
+httpModule.openDatabase()
 
-openDatabase()
+const server = httpModule.startHttpServer({ staticDir, clientScript })
 
-const server = startHttpServer({ staticDir, clientScript })
-
-server.once('close', closeDatabase)
+server.once('close', () => {
+  void ctx.dispose()
+  httpModule.closeDatabase()
+})

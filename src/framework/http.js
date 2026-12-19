@@ -1,6 +1,6 @@
 import { closeDatabase, openDatabase } from './database.js'
 import { getLanguage } from './i18n.js'
-import { createLiveConnection } from './live.js'
+import { createLiveConnection, publish } from './live.js'
 import { createRoutes, matchRoute } from './router.js'
 import { createStaticHandler } from './static-handler.js'
 import { viewHandler } from './view-handler.js'
@@ -10,9 +10,10 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { createServer } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
 
-export { closeDatabase, openDatabase }
+export { closeDatabase, openDatabase, publish }
 
-export const requests = new AsyncLocalStorage()
+export const requests = (globalThis.__dforumRequests ??=
+  new AsyncLocalStorage())
 
 export function getContext() {
   const context = requests.getStore()
@@ -127,6 +128,18 @@ function attachWebSockets(server) {
   })
 
   server.once('close', () => sockets.close())
+}
+
+export function clearStaticCache() {
+  serveStaticFile?.clear()
+}
+
+export function setRoutes(nextRoutes) {
+  activeRoutes = nextRoutes
+}
+
+export function buildActiveRoutes(clientScript = '') {
+  return createRoutes({ viewHandler, clientScript })
 }
 
 export function startHttpServer({

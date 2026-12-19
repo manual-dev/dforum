@@ -7,12 +7,11 @@
     "#http": "./src/framework/http.js",
     "#i18n": "./src/framework/i18n.js",
     "#live": "./src/framework/live.js",
-    "#bus": "./src/framework/bus.js",
     "#jsx/jsx-runtime": "./src/framework/jsx.js",
     "#database": "./src/framework/database.js"
   },
   "scripts": {
-    "start": "node --watch --watch-path=src/app --watch-path=src/framework src/framework/start.js",
+    "start": "node --watch --watch-path=src/framework src/framework/start.js",
     "test": "node src/framework/test.js",
     "test:e2e": "playwright test --config config/playwright.config.js",
     "format": "(oxlint --fix --silent || oxlint --fix) && stylelint \"src/**/*.css\" --fix && prettier --write . && oxlint --fix"

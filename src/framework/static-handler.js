@@ -47,7 +47,7 @@ export function createStaticHandler(staticDir) {
   const root = path.resolve(staticDir)
   const cache = new Map()
 
-  return function serveStaticFile(
+  function serveStaticFile(
     request,
     response,
     onNotFound,
@@ -113,4 +113,8 @@ export function createStaticHandler(staticDir) {
     response.writeHead(StatusCodes.OK, headers)
     response.end(request.method === 'HEAD' ? undefined : body)
   }
+
+  serveStaticFile.clear = () => cache.clear()
+
+  return serveStaticFile
 }
