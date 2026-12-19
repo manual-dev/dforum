@@ -5,7 +5,7 @@ base=http://127.0.0.1:3030
 
 html=$(curl -fsS "$base/")
 printf '%s' "$html" | grep -q '<h1[^>]*>dforum</h1>'
-stylesheets=$(printf '%s' "$html" | grep -o '/public/file/[^" ]*\.css')
+stylesheets=$(printf '%s' "$html" | grep -o '/static/[^" ]*\.css')
 found_root_stylesheet=
 
 for stylesheet in $stylesheets; do

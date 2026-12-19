@@ -14,7 +14,7 @@ test('home page loads assets and dispatches browser events', async ({
     .locator('main script[type="module"]')
     .getAttribute('src')
 
-  expect(scriptUrl).toContain('/public/file/')
+  expect(scriptUrl).toContain('/static/')
 
   const script = await page.request.get(scriptUrl)
 
@@ -41,13 +41,13 @@ test('home page loads assets and dispatches browser events', async ({
     .evaluateAll((links) =>
       links
         .map((link) => link.href)
-        .filter((href) => href.includes('/public/file/'))
+        .filter((href) => href.includes('/static/'))
     )
 
   expect(stylesheets).toHaveLength(2)
 
   for (const href of stylesheets) {
-    expect(new URL(href).pathname).toContain('/public/file/')
+    expect(new URL(href).pathname).toContain('/static/')
 
     const stylesheet = await page.request.get(href)
 

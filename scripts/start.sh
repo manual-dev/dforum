@@ -1,19 +1,8 @@
 #!/bin/sh
 set -eu
 
-sh scripts/install-caddy.sh
-node \
+exec node \
   --watch \
   --watch-path=src/app \
   --watch-path=src/framework \
-  src/framework/start.js &
-server_pid=$!
-
-stop_server() {
-  trap - EXIT INT TERM
-  /bin/kill -TERM "$server_pid" 2>/dev/null || true
-  wait "$server_pid" 2>/dev/null || true
-}
-
-trap stop_server EXIT INT TERM
-bin/caddy run --config config/Caddyfile
+  src/framework/start.js

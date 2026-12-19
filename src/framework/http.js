@@ -7,6 +7,7 @@ import {
   formatPreloadLinks,
   matchRoute
 } from './router.js'
+import { createStaticHandler } from './static.js'
 
 import Document from '../app/views/@Root/index.jsx'
 import { StatusCodes } from 'http-status-codes'
@@ -30,30 +31,11 @@ export function getContext() {
   return context
 }
 
-let publicFiles = new Map()
+let serveStaticFile
 let activeRoutes = createRoutes({
-  fileHandler,
   viewHandler,
   clientScript: ''
 })
-
-function fileHandler() {
-  const { params, response } = getContext()
-  const file = publicFiles.get(params.id)
-
-  if (!file) {
-    response.writeHead(StatusCodes.NOT_FOUND).end()
-
-    return
-  }
-
-  response.writeHead(StatusCodes.OK, {
-    'Cache-Control': 'public, max-age=31536000, immutable',
-    'Content-Type': file.mimeType
-  })
-
-  response.end(file.content)
-}
 
 function viewHandler() {
   const context = getContext()
@@ -133,6 +115,19 @@ export function getRoute(requestUrl) {
 
 export async function handleRequest(request, response) {
   try {
+    if (serveStaticFile && request.url?.startsWith('/static/')) {
+      serveStaticFile(
+        request,
+        response,
+        () => {
+          response.writeHead(StatusCodes.NOT_FOUND).end()
+        },
+        request.url.slice('/static'.length)
+      )
+
+      return
+    }
+
     const route = getRoute(request.url ?? '/')
     const language = getLanguage(request.headers.cookie)
 
@@ -156,11 +151,11 @@ export async function handleRequest(request, response) {
 }
 
 function getRequestOrigin(request) {
-  const protocol = request.headers['x-forwarded-proto']
+  const protocol = request.headers['x-forwarded-proto'] ?? 'http'
   const host =
     request.headers['x-forwarded-host'] ?? request.headers.host
 
-  if (!protocol || !host) {
+  if (!host) {
     return undefined
   }
 
@@ -212,12 +207,16 @@ function attachWebSockets(server) {
 }
 
 export function startHttpServer({
-  files = new Map(),
-  clientScript = ''
+  staticDir,
+  clientScript = '',
+  port = 3030,
+  host = '127.0.0.1'
 } = {}) {
-  publicFiles = files
+  serveStaticFile = staticDir
+    ? createStaticHandler(staticDir)
+    : undefined
+
   activeRoutes = createRoutes({
-    fileHandler,
     viewHandler,
     clientScript
   })
@@ -226,8 +225,10 @@ export function startHttpServer({
 
   attachWebSockets(server)
 
-  server.listen(3031, '127.0.0.1', () => {
-    process.stdout.write('Node app is listening on 127.0.0.1:3031\n')
+  server.listen(port, host, () => {
+    process.stdout.write(
+      `Node app is listening on http://${host}:${port}\n`
+    )
   })
 
   return server

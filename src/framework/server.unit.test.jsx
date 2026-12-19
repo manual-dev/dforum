@@ -11,20 +11,6 @@ test('returns the home view route', () => {
   assert.equal(route.View.apiScope, 'Home')
 })
 
-test('matches a public file route and exposes its id', () => {
-  const route = getRoute('/public/file/abc123.js')
-
-  assert.equal(route.handler.name, 'fileHandler')
-  assert.equal(route.params.id, 'abc123.js')
-})
-
-test('matches a public stylesheet file', () => {
-  const route = getRoute('/public/file/abc123.css')
-
-  assert.equal(route.handler.name, 'fileHandler')
-  assert.equal(route.params.id, 'abc123.css')
-})
-
 test('uses the not found view for an unmatched path', () => {
   const route = getRoute('/missing')
 

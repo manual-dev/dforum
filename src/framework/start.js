@@ -17,7 +17,7 @@ const cacheDirectory = path.join(
 mkdirSync(cacheDirectory, { recursive: true })
 
 const outFile = path.join(cacheDirectory, 'http.mjs')
-const { files, clientScript } = await buildServerEntry(
+const { staticDir, clientScript } = await buildServerEntry(
   path.resolve(frameworkDirectory, 'http.js'),
   outFile,
   buildClient()
@@ -29,6 +29,6 @@ const { closeDatabase, openDatabase, startHttpServer } = await import(
 
 openDatabase()
 
-const server = startHttpServer({ files, clientScript })
+const server = startHttpServer({ staticDir, clientScript })
 
 server.once('close', closeDatabase)

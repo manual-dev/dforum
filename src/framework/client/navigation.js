@@ -1,6 +1,6 @@
 import morphdom from 'morphdom'
 
-const serverPaths = new Set(['api', 'public', '_live'])
+const serverPaths = new Set(['api', 'static', '_live'])
 const clientScriptField = '_dforum_client'
 
 function isPageScript(node) {

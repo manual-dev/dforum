@@ -69,15 +69,10 @@ function buildViewManifest(View, clientScript) {
   }
 }
 
-export function createRoutes({
-  fileHandler,
-  viewHandler,
-  clientScript
-}) {
+export function createRoutes({ viewHandler, clientScript }) {
   const definitions = {
     '/api?fn=:fn': { handler: apiHandler },
     '/api': { handler: apiHandler },
-    '/public/file/:id': { handler: fileHandler },
     ...Object.fromEntries(
       Object.entries(appRoutes).map(([pathname, View]) => [
         pathname,

@@ -1,9 +1,15 @@
 import { build, buildSync } from 'esbuild'
-import { contentType, lookup } from 'mime-types'
+import { lookup } from 'mime-types'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { constants as zlibConstants, zstdCompressSync } from 'node:zlib'
 
 const frameworkDirectory = path.dirname(
   fileURLToPath(import.meta.url)
@@ -11,8 +17,10 @@ const frameworkDirectory = path.dirname(
 
 const rootDirectory = path.resolve(frameworkDirectory, '../..')
 const viewsDirectory = path.resolve(rootDirectory, 'src/app/views')
-const anyPath = /.*/u
-const viewIndex = /index\.jsx$/u
+const defaultStaticDir = path.join(
+  rootDirectory,
+  'node_modules/.cache/dforum/static'
+)
 
 const ASSET_EXTENSIONS = [
   '.avif',
@@ -39,41 +47,56 @@ const ASSET_EXTENSIONS = [
   '.xml'
 ]
 const ASSET_EXTENSION_SET = new Set(ASSET_EXTENSIONS)
+const COMPRESSIBLE_EXTENSIONS = new Set([
+  '.js',
+  '.css',
+  '.svg',
+  '.map'
+])
 const ASSET_LOADERS = Object.fromEntries(
   ASSET_EXTENSIONS.map((ext) => [ext, 'file'])
 )
 
-function registerBuiltFiles(files, outputFiles) {
-  for (const file of outputFiles) {
-    const mimeType = contentType(path.extname(file.path))
-
-    if (mimeType) {
-      files.set(path.basename(file.path), {
-        content: file.contents,
-        mimeType
-      })
-    }
-  }
+const zstdOptions = {
+  params: { [zlibConstants.ZSTD_c_compressionLevel]: 19 }
 }
 
-function buildBrowserBundle(files, options) {
+function compressFile(filePath) {
+  if (!COMPRESSIBLE_EXTENSIONS.has(path.extname(filePath))) {
+    return
+  }
+
+  const content = readFileSync(filePath)
+
+  writeFileSync(`${filePath}.zst`, zstdCompressSync(content, zstdOptions))
+}
+
+function buildBrowserBundle(staticDir, options) {
   const result = buildSync({
     bundle: true,
     format: 'esm',
     platform: 'browser',
-    publicPath: '/public/file',
+    minify: true,
+    sourcemap: 'external',
+    publicPath: '/static',
     assetNames: '[hash].[ext]',
-    outdir: 'memory',
-    write: false,
+    outdir: staticDir,
+    write: true,
     ...options
   })
 
-  registerBuiltFiles(files, result.outputFiles)
+  const outputs = result.metafile
+    ? Object.keys(result.metafile.outputs)
+    : []
 
-  return result.outputFiles
+  for (const output of outputs) {
+    compressFile(output)
+  }
+
+  return outputs
 }
 
-function buildViewAssets(files, clientScript, directory) {
+function buildViewAssets(staticDir, clientScript, directory) {
   const hasBrowser = existsSync(path.resolve(directory, 'browser.js'))
   const hasStylesheet = existsSync(
     path.resolve(directory, 'style.css')
@@ -91,7 +114,7 @@ function buildViewAssets(files, clientScript, directory) {
     ...(hasBrowser ? [`import './browser.js'`] : []),
     ...(hasStylesheet ? [`import './style.css'`] : [])
   ]
-  const outputFiles = buildBrowserBundle(files, {
+  const outputs = buildBrowserBundle(staticDir, {
     stdin: {
       contents: imports.join('\n'),
       resolveDir: directory,
@@ -99,20 +122,21 @@ function buildViewAssets(files, clientScript, directory) {
     },
     entryNames: '[hash]',
     loader: { ...ASSET_LOADERS, '.css': 'css' },
-    external: [clientScript]
+    external: [clientScript],
+    metafile: true
   })
 
   const browserOutput = hasBrowser
-    ? outputFiles.find((file) => file.path.endsWith('.js'))
+    ? outputs.find((file) => file.endsWith('.js'))
     : undefined
-  const stylesheetOutput = outputFiles.find((file) =>
-    file.path.endsWith('.css')
+  const stylesheetOutput = outputs.find((file) =>
+    file.endsWith('.css')
   )
 
   const assets = []
 
-  for (const file of outputFiles) {
-    const ext = path.extname(file.path)
+  for (const file of outputs) {
+    const ext = path.extname(file)
 
     if (!ASSET_EXTENSION_SET.has(ext)) {
       continue
@@ -122,12 +146,12 @@ function buildViewAssets(files, clientScript, directory) {
 
     if (mimeType.startsWith('image/')) {
       assets.push({
-        href: `/public/file/${path.basename(file.path)}`,
+        href: `/static/${path.basename(file)}`,
         as: 'image'
       })
     } else if (mimeType.startsWith('font/')) {
       assets.push({
-        href: `/public/file/${path.basename(file.path)}`,
+        href: `/static/${path.basename(file)}`,
         as: 'font'
       })
     }
@@ -135,20 +159,23 @@ function buildViewAssets(files, clientScript, directory) {
 
   return {
     browserScript: browserOutput
-      ? `/public/file/${path.basename(browserOutput.path)}`
+      ? `/static/${path.basename(browserOutput)}`
       : undefined,
     stylesheet: stylesheetOutput
-      ? `/public/file/${path.basename(stylesheetOutput.path)}`
+      ? `/static/${path.basename(stylesheetOutput)}`
       : undefined,
     assets
   }
 }
 
-export function createAssetsPlugin(files, clientScript) {
+const anyFilter = /.*/
+const indexJsxFilter = /index\.jsx$/
+
+export function createAssetsPlugin(staticDir, clientScript) {
   return {
     name: 'dforum-build',
     setup(build) {
-      build.onResolve({ filter: anyPath }, (args) => {
+      build.onResolve({ filter: anyFilter }, (args) => {
         if (
           args.namespace === 'file' &&
           args.kind === 'import-statement' &&
@@ -164,26 +191,24 @@ export function createAssetsPlugin(files, clientScript) {
       })
 
       build.onLoad(
-        { filter: anyPath, namespace: 'dforum-asset' },
+        { filter: anyFilter, namespace: 'dforum-asset' },
         (args) => {
           const content = readFileSync(args.path)
           const extension = path.extname(args.path)
           const id = `${createHash('sha256').update(content).digest('hex').slice(0, 16)}${extension}`
+          const outputPath = path.join(staticDir, id)
 
-          files.set(id, {
-            content,
-            mimeType:
-              contentType(extension) || 'application/octet-stream'
-          })
+          writeFileSync(outputPath, content)
+          compressFile(outputPath)
 
           return {
             loader: 'js',
-            contents: `export default ${JSON.stringify(`/public/file/${id}`)}`
+            contents: `export default ${JSON.stringify(`/static/${id}`)}`
           }
         }
       )
 
-      build.onResolve({ filter: viewIndex }, (args) => {
+      build.onResolve({ filter: indexJsxFilter }, (args) => {
         if (args.namespace === 'dforum-view') {
           return { path: args.path, namespace: 'file' }
         }
@@ -201,11 +226,11 @@ export function createAssetsPlugin(files, clientScript) {
       })
 
       build.onLoad(
-        { filter: anyPath, namespace: 'dforum-view' },
+        { filter: anyFilter, namespace: 'dforum-view' },
         (args) => {
           const viewDirectory = path.dirname(args.path)
           const assets = buildViewAssets(
-            files,
+            staticDir,
             clientScript,
             viewDirectory
           )
@@ -241,24 +266,26 @@ export function createAssetsPlugin(files, clientScript) {
   }
 }
 
-export function buildClient() {
-  const files = new Map()
+export function buildClient(staticDir = defaultStaticDir) {
+  mkdirSync(staticDir, { recursive: true })
+
   const clientEntry = path.resolve(
     frameworkDirectory,
     'client/index.js'
   )
 
-  const outputFiles = buildBrowserBundle(files, {
+  const outputs = buildBrowserBundle(staticDir, {
     entryPoints: [clientEntry],
     loader: ASSET_LOADERS,
-    entryNames: 'client-[hash]'
+    entryNames: 'client-[hash]',
+    metafile: true
   })
 
-  const output = outputFiles.find((file) => file.path.endsWith('.js'))
+  const output = outputs.find((file) => file.endsWith('.js'))
 
   return {
-    files,
-    clientScript: `/public/file/${path.basename(output.path)}`
+    staticDir,
+    clientScript: `/static/${path.basename(output)}`
   }
 }
 
@@ -276,7 +303,9 @@ export async function buildServerEntry(
     jsx: 'automatic',
     jsxImportSource: '#jsx',
     outfile: outFile,
-    plugins: [createAssetsPlugin(client.files, client.clientScript)]
+    plugins: [
+      createAssetsPlugin(client.staticDir, client.clientScript)
+    ]
   })
 
   return client

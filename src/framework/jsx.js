@@ -102,7 +102,7 @@ export function jsx(type, properties = {}, key) {
     return type(props)
   }
 
-  if (type === 'img' && props.src?.startsWith('/public/file/')) {
+  if (type === 'img' && props.src?.startsWith('/static/')) {
     getContext().preloadAssets.set(props.src, {
       href: props.src,
       as: 'image'
