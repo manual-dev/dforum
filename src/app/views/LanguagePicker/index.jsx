@@ -2,16 +2,13 @@ import { getContext } from '#http'
 import { isLocale, t } from '#i18n'
 import copy from './copy.js'
 
-import {
-  HTTP_HEADER,
-  HTTP_STATUS
-} from '../../../framework/http/index.jsx'
+import { StatusCodes } from 'http-status-codes'
 
 function setLanguage({ data }) {
   const { request, response } = getContext()
 
   if (!isLocale(data.locale)) {
-    response.writeHead(HTTP_STATUS.BAD_REQUEST).end()
+    response.writeHead(StatusCodes.BAD_REQUEST).end()
 
     return
   }
@@ -20,11 +17,9 @@ function setLanguage({ data }) {
   const url = referer ? URL.parse(referer) : undefined
 
   response
-    .writeHead(HTTP_STATUS.SEE_OTHER, {
-      [HTTP_HEADER.LOCATION]: url
-        ? `${url.pathname}${url.search}`
-        : '/',
-      [HTTP_HEADER.SET_COOKIE]: `dforum-locale=${data.locale}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`
+    .writeHead(StatusCodes.SEE_OTHER, {
+      Location: url ? `${url.pathname}${url.search}` : '/',
+      'Set-Cookie': `dforum-locale=${data.locale}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`
     })
     .end()
 }

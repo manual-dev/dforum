@@ -3,11 +3,10 @@ set -eu
 
 sh scripts/install-caddy.sh
 node \
-  --import ./src/framework/nodeLoader.js \
   --watch \
   --watch-path=src/app \
   --watch-path=src/framework \
-  src/framework/index.jsx &
+  src/framework/start.js &
 server_pid=$!
 
 stop_server() {

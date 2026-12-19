@@ -11,6 +11,78 @@ import {
 import { locales } from '../i18n/index.jsx'
 import { renderToString } from '../jsx/index.jsx'
 
+const VARY_HEADER = `${HTTP_HEADER.APP_NAVIGATION}, ${HTTP_HEADER.COOKIE}`
+const viewManifestCache = new WeakMap()
+
+function formatPreloadLinks(stylesheets, assets, scripts) {
+  const links = []
+
+  for (const href of stylesheets) {
+    links.push(`<${href}>; rel=preload; as=style`)
+  }
+
+  for (const { href, as } of assets.values()) {
+    const crossorigin = as === 'font' ? '; crossorigin' : ''
+
+    links.push(`<${href}>; rel=preload; as=${as}${crossorigin}`)
+  }
+
+  for (const src of scripts) {
+    links.push(`<${src}>; rel=modulepreload`)
+  }
+
+  return links
+}
+
+function getViewManifest(View) {
+  let manifest = viewManifestCache.get(View)
+
+  if (manifest) {
+    return manifest
+  }
+
+  const rootStylesheet = Document.stylesheet
+  const baseScripts = [
+    clientScript,
+    ...(View.browserScript ? [View.browserScript] : [])
+  ]
+  const baseStylesheets = View.stylesheet ? [View.stylesheet] : []
+  const documentAssets = new Map()
+
+  for (const asset of Document.assets ?? []) {
+    documentAssets.set(asset.href, asset)
+  }
+
+  const viewAssets = new Map()
+
+  for (const asset of View.assets ?? []) {
+    viewAssets.set(asset.href, asset)
+  }
+
+  const fullStylesheets = new Set([
+    ...(rootStylesheet ? [rootStylesheet] : []),
+    ...baseStylesheets
+  ])
+  const fullAssets = new Map([...documentAssets, ...viewAssets])
+
+  manifest = {
+    rootStylesheet,
+    baseScripts,
+    baseStylesheets,
+    viewAssets,
+    fullAssets,
+    fullPreloads: formatPreloadLinks(
+      fullStylesheets,
+      fullAssets,
+      baseScripts
+    )
+  }
+
+  viewManifestCache.set(View, manifest)
+
+  return manifest
+}
+
 export default function viewHandler() {
   const context = getContext()
   const { request, response, View } = context
@@ -28,59 +100,43 @@ export default function viewHandler() {
 
   const appNavigation =
     request.headers[HTTP_HEADER.APP_NAVIGATION.toLowerCase()] === '1'
-  const documentAssets = appNavigation ? [] : (Document.assets ?? [])
+  const manifest = getViewManifest(View)
+  const initialAssets = appNavigation
+    ? manifest.viewAssets
+    : manifest.fullAssets
 
   context.subscriptions = new Set()
   context.apiScope = View.apiScope
-  context.browserScripts = new Set()
-  context.pageStylesheets = new Set()
-  context.preloadAssets = new Map()
-
-  if (View.browserScript) {
-    context.browserScripts.add(View.browserScript)
-  }
-
-  if (View.stylesheet) {
-    context.pageStylesheets.add(View.stylesheet)
-  }
-
-  for (const asset of [...documentAssets, ...(View.assets ?? [])]) {
-    context.preloadAssets.set(asset.href, asset)
-  }
+  context.browserScripts = new Set(manifest.baseScripts)
+  context.pageStylesheets = new Set(manifest.baseStylesheets)
+  context.preloadAssets = new Map(initialAssets)
 
   const page = View()
-  const rootStylesheet = Document.stylesheet
-  const pageStylesheets = [...context.pageStylesheets]
-  const scripts = [...context.browserScripts]
-  const stylesheets = new Set(
-    [
-      ...(appNavigation ? [] : [rootStylesheet]),
-      ...pageStylesheets
-    ].filter(Boolean)
-  )
-  const preloads = [
-    ...[...stylesheets].map(
-      (href) => `<${href}>; rel=preload; as=style`
-    ),
-    ...[...context.preloadAssets.values()].map(
-      ({ href, as }) =>
-        `<${href}>; rel=preload; as=${as}${as === 'font' ? '; crossorigin' : ''}`
-    ),
-    ...[...scripts, clientScript].map(
-      (src) => `<${src}>; rel=modulepreload`
-    )
-  ]
 
-  if (preloads.length) {
-    response.writeEarlyHints({ link: preloads })
-    // WHY: just commenting this out for now because double script loads.  response.setHeader(HTTP_HEADER.LINK, preloads.join(', '))
+  if (!appNavigation) {
+    const hasDynamicAssets =
+      context.pageStylesheets.size !== manifest.baseStylesheets.length ||
+      context.browserScripts.size !== manifest.baseScripts.length ||
+      context.preloadAssets.size !== manifest.fullAssets.size
+    const preloads = hasDynamicAssets
+      ? formatPreloadLinks(
+          new Set([
+            ...(manifest.rootStylesheet
+              ? [manifest.rootStylesheet]
+              : []),
+            ...context.pageStylesheets
+          ]),
+          context.preloadAssets,
+          context.browserScripts
+        )
+      : manifest.fullPreloads
+
+    if (preloads.length) {
+      response.writeEarlyHints({ link: preloads })
+    }
   }
 
-  response.setHeader(
-    HTTP_HEADER.VARY,
-    [HTTP_HEADER.APP_NAVIGATION, HTTP_HEADER.COOKIE].join(', ')
-  )
-
+  response.setHeader(HTTP_HEADER.VARY, VARY_HEADER)
   response.writeHead(response.statusCode || HTTP_STATUS.OK, {
     [HTTP_HEADER.CONTENT_TYPE]: MIME_TYPE.HTML
   })
@@ -89,9 +145,9 @@ export default function viewHandler() {
     renderToString(
       Document({
         children: page,
-        browserScripts: scripts,
-        rootStylesheet,
-        pageStylesheets,
+        browserScripts: [...context.browserScripts],
+        rootStylesheet: manifest.rootStylesheet,
+        pageStylesheets: [...context.pageStylesheets],
         locale: context.locale,
         locales,
         liveTopics: context.subscriptions

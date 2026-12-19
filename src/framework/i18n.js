@@ -3,11 +3,9 @@ import { getContext } from '#http'
 import { createIntl } from '@formatjs/intl'
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const directory = path.dirname(fileURLToPath(import.meta.url))
-const localeDirectory = path.resolve(directory, '../../app/locales')
-const internationalizations = new Map([
+const localeDirectory = path.resolve('src/app/locales')
+const catalogs = new Map([
   [
     'en',
     createIntl({ locale: 'en', defaultLocale: 'en', messages: {} })
@@ -19,7 +17,7 @@ for (const file of globSync('*.json', { cwd: localeDirectory })) {
     path.basename(file, '.json')
   ).toString()
 
-  internationalizations.set(
+  catalogs.set(
     locale,
     createIntl({
       locale,
@@ -31,10 +29,10 @@ for (const file of globSync('*.json', { cwd: localeDirectory })) {
   )
 }
 
-export const locales = [...internationalizations.keys()]
+export const locales = [...catalogs.keys()]
 
 export function isLocale(locale) {
-  return internationalizations.has(locale)
+  return catalogs.has(locale)
 }
 
 export function getLanguage(cookie = '') {
@@ -45,7 +43,7 @@ export function getLanguage(cookie = '') {
     ?.slice('dforum-locale='.length)
   const locale = isLocale(selected) ? selected : 'en'
 
-  return { locale, intl: internationalizations.get(locale) }
+  return { locale, intl: catalogs.get(locale) }
 }
 
 export function t(...args) {
