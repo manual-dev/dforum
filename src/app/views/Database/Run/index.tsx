@@ -1,7 +1,7 @@
 import { sql } from '#database'
 import { publish, subscribe } from '#live'
 
-import Button from '../Button/index.jsx'
+import Button from '../Button/index.tsx'
 
 function getRows() {
   return sql.all`

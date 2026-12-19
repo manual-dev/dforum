@@ -1,16 +1,19 @@
-import { getContext } from './http.js'
-import { getApiFunction } from './jsx.js'
+import { getContext } from './http.ts'
+import { getApiFunction } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { ReadableStream } from 'node:stream/web'
 import { MIMEType } from 'node:util'
 
-const FORM_LIMITS = new Map([
+const FORM_LIMITS = new Map<string, number>([
   ['application/x-www-form-urlencoded', 1_000_000],
   ['multipart/form-data', 10 * 1024 * 1024 + 65_536]
 ])
 
-function getRequestOrigin(request) {
+function getRequestOrigin(
+  request: IncomingMessage
+): string | undefined {
   const protocol = request.headers['x-forwarded-proto'] ?? 'http'
   const host =
     request.headers['x-forwarded-host'] ?? request.headers.host
@@ -22,7 +25,7 @@ function getRequestOrigin(request) {
   return URL.parse(`${protocol}://${host}`)?.origin
 }
 
-function isSameOriginPost(request) {
+function isSameOriginPost(request: IncomingMessage): boolean {
   const expectedOrigin = getRequestOrigin(request)
   const origin = request.headers.origin
 
@@ -39,7 +42,7 @@ function isSameOriginPost(request) {
   return true
 }
 
-function getSafeRedirectLocation(request) {
+function getSafeRedirectLocation(request: IncomingMessage): string {
   const referer = request.headers.referer
   const url = referer ? URL.parse(referer) : undefined
   const expectedOrigin = getRequestOrigin(request)
@@ -51,8 +54,13 @@ function getSafeRedirectLocation(request) {
   return `${url.pathname}${url.search}`
 }
 
-function getFormFields(form) {
-  const fields = new Map()
+function getFormFields(
+  form: FormData
+): Record<string, FormDataEntryValue | FormDataEntryValue[]> {
+  const fields = new Map<
+    string,
+    FormDataEntryValue | FormDataEntryValue[]
+  >()
 
   for (const [name, value] of form) {
     const previous = fields.get(name)
@@ -69,32 +77,52 @@ function getFormFields(form) {
   return Object.fromEntries(fields)
 }
 
-async function* readBodyWithLimit(request, limit) {
+async function* readBodyWithLimit(
+  request: IncomingMessage,
+  limit: number
+): AsyncGenerator<Buffer> {
   let size = 0
 
   for await (const chunk of request.iterator({
     destroyOnReturn: false
   })) {
-    size += chunk.length
+    const buffer = chunk as Buffer
+
+    size += buffer.length
 
     if (size > limit) {
       throw new RangeError('Form is too large.')
     }
 
-    yield chunk
+    yield buffer
   }
 }
 
-async function readForm(request, response) {
+function parseMIMEType(value: string): MIMEType | undefined {
+  try {
+    return new MIMEType(value)
+  } catch (error) {
+    if (error instanceof TypeError) {
+      return undefined
+    }
+
+    throw error
+  }
+}
+
+async function readForm(
+  request: IncomingMessage,
+  response: ServerResponse
+): Promise<FormData | undefined> {
   const contentType = request.headers['content-type']
   const parsedType = contentType
-    ? MIMEType.parse(contentType)
+    ? parseMIMEType(contentType)
     : undefined
   const limit = parsedType
     ? FORM_LIMITS.get(parsedType.essence)
     : undefined
 
-  if (!limit) {
+  if (!limit || !contentType) {
     request.resume()
     response
       .writeHead(StatusCodes.UNSUPPORTED_MEDIA_TYPE, {
@@ -106,10 +134,13 @@ async function readForm(request, response) {
   }
 
   try {
-    return await new Response(
-      ReadableStream.from(readBodyWithLimit(request, limit)),
-      { headers: { 'Content-Type': contentType } }
-    ).formData()
+    const body = ReadableStream.from(
+      readBodyWithLimit(request, limit)
+    ) as unknown as BodyInit
+
+    return await new Response(body, {
+      headers: { 'Content-Type': contentType }
+    }).formData()
   } catch (error) {
     if (error instanceof RangeError) {
       request.resume()
@@ -138,11 +169,11 @@ async function readForm(request, response) {
 }
 
 async function sendResult(
-  response,
-  result,
-  request,
-  hasClientScript
-) {
+  response: ServerResponse,
+  result: unknown,
+  request: IncomingMessage,
+  hasClientScript: boolean
+): Promise<void> {
   if (response.writableEnded) {
     return
   }
@@ -177,7 +208,7 @@ async function sendResult(
     .end(JSON.stringify(result))
 }
 
-export async function actionHandler() {
+export async function actionHandler(): Promise<void> {
   const { params, request, response } = getContext()
 
   response.setHeader('Cache-Control', 'no-store')

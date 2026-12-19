@@ -7,7 +7,9 @@ test('the route stylesheet includes nested component styles', async ({
 
   const stylesheets = await page
     .locator('main link[rel="stylesheet"]')
-    .evaluateAll((links) => links.map((link) => link.href))
+    .evaluateAll((links) =>
+      links.map((link) => (link as HTMLLinkElement).href)
+    )
 
   const responses = await Promise.all(
     stylesheets.map((stylesheet) => page.request.get(stylesheet))

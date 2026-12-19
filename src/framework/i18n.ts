@@ -1,11 +1,12 @@
 import { getContext } from '#http'
 
-import { createIntl } from '@formatjs/intl'
+import type { LanguageContext } from './types.ts'
+import { createIntl, type IntlShape } from '@formatjs/intl'
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const localeDirectory = path.resolve('src/app/locales')
-const catalogs = new Map([
+const catalogs = new Map<string, IntlShape>([
   [
     'en',
     createIntl({ locale: 'en', defaultLocale: 'en', messages: {} })
@@ -24,18 +25,18 @@ for (const file of globSync('*.json', { cwd: localeDirectory })) {
       defaultLocale: 'en',
       messages: JSON.parse(
         readFileSync(path.join(localeDirectory, file), 'utf8')
-      )
+      ) as Record<string, string>
     })
   )
 }
 
 export const locales = [...catalogs.keys()]
 
-export function isLocale(locale) {
-  return catalogs.has(locale)
+export function isLocale(locale: unknown): locale is string {
+  return typeof locale === 'string' && catalogs.has(locale)
 }
 
-export function getLanguage(cookie = '') {
+export function getLanguage(cookie = ''): LanguageContext {
   const selected = cookie
     .split(';')
     .map((value) => value.trim())
@@ -43,9 +44,10 @@ export function getLanguage(cookie = '') {
     ?.slice('dforum-locale='.length)
   const locale = isLocale(selected) ? selected : 'en'
 
-  return { locale, intl: catalogs.get(locale) }
+  return { locale, intl: catalogs.get(locale)! }
 }
 
-export function t(...args) {
-  return getContext().intl.formatMessage(...args)
-}
+type Translate = IntlShape['formatMessage']
+
+export const t = ((...args: Parameters<Translate>) =>
+  getContext().intl.formatMessage(...args)) as Translate

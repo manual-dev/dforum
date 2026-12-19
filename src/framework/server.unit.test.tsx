@@ -1,7 +1,7 @@
-import { buildActiveRoutes, getRoute, setRoutes } from './http.js'
+import { buildActiveRoutes, getRoute, setRoutes } from './http.ts'
 
-import appRoutes from '../app/routes.jsx'
-import NotFound from '../app/views/NotFound/index.jsx'
+import appRoutes from '../app/routes.ts'
+import NotFound from '../app/views/NotFound/index.tsx'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 

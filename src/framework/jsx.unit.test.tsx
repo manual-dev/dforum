@@ -1,4 +1,4 @@
-import { renderToString } from './jsx.js'
+import { renderToString } from './jsx.ts'
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'

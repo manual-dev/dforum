@@ -1,5 +1,7 @@
 import { getContext } from '#http'
 
+import type { ActionFunction, ViewComponent } from './types.ts'
+
 const html = Symbol.for('dforum.html')
 const voidElements = new Set([
   'area',
@@ -18,13 +20,18 @@ const voidElements = new Set([
   'wbr'
 ])
 
-const apiFunctions = new Map()
+const apiFunctions = new Map<string, ActionFunction>()
 
-export function getApiFunction(id) {
+export function getApiFunction(
+  id: string
+): ActionFunction | undefined {
   return apiFunctions.get(id)
 }
 
-function getApiHref(scope, handler) {
+function getApiHref(
+  scope: string | undefined,
+  handler: ActionFunction
+): string {
   if (!scope || !handler.name) {
     throw new TypeError(
       'Form api functions need a name and a view scope.'
@@ -38,7 +45,7 @@ function getApiHref(scope, handler) {
   return `/api?fn=${id}`
 }
 
-function escapeHTML(value) {
+function escapeHTML(value: unknown): string {
   return String(value)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -47,7 +54,7 @@ function escapeHTML(value) {
     .replaceAll("'", '&#39;')
 }
 
-function renderChildren(children) {
+function renderChildren(children: unknown): string {
   if (Array.isArray(children)) {
     return children.map(renderChildren).join('')
   }
@@ -57,18 +64,35 @@ function renderChildren(children) {
   }
 
   if (typeof children === 'object' && html in children) {
-    return children[html]
+    return (children as Record<symbol, string>)[html]
   }
 
   return escapeHTML(children)
 }
 
-export function Fragment({ children }) {
+export interface FragmentProps {
+  children?: unknown
+}
+
+export function Fragment({ children }: FragmentProps): unknown {
   return children
 }
 
-export function jsx(type, properties = {}, key) {
-  const props = { ...properties, key }
+export interface JsxProps extends Record<string, unknown> {
+  children?: unknown
+  key?: unknown
+  ref?: unknown
+  method?: unknown
+  src?: string
+  action?: unknown
+}
+
+export function jsx(
+  type: string | typeof Fragment | ViewComponent,
+  properties: JsxProps = {},
+  key?: unknown
+): unknown {
+  const props: JsxProps = { ...properties, key }
   const actionForm =
     type === 'form' && typeof props.action === 'function'
 
@@ -84,18 +108,19 @@ export function jsx(type, properties = {}, key) {
 
   if (typeof type === 'function') {
     const context = getContext()
+    const View = type as ViewComponent
 
-    if (type.stylesheet) {
-      context.pageStylesheets.add(type.stylesheet)
+    if (View.stylesheet) {
+      context.pageStylesheets?.add(View.stylesheet)
     }
 
-    if (type.browserScript) {
-      context.browserScripts.add(type.browserScript)
+    if (View.browserScript) {
+      context.browserScripts?.add(View.browserScript)
     }
 
-    if (type.assets) {
-      for (const asset of type.assets) {
-        context.preloadAssets.set(asset.href, asset)
+    if (View.assets) {
+      for (const asset of View.assets) {
+        context.preloadAssets?.set(asset.href, asset)
       }
     }
 
@@ -103,7 +128,7 @@ export function jsx(type, properties = {}, key) {
   }
 
   if (type === 'img' && props.src?.startsWith('/static/')) {
-    getContext().preloadAssets.set(props.src, {
+    getContext().preloadAssets?.set(props.src, {
       href: props.src,
       as: 'image'
     })
@@ -126,7 +151,7 @@ export function jsx(type, properties = {}, key) {
           )
         }
 
-        return ` action="${escapeHTML(getApiHref(getContext().apiScope, value))}"`
+        return ` action="${escapeHTML(getApiHref(getContext().apiScope, value as ActionFunction))}"`
       }
 
       return value === true
@@ -149,6 +174,13 @@ export function jsx(type, properties = {}, key) {
 
 export { jsx as jsxs }
 
-export function renderToString(node) {
+export function renderToString(node: unknown): string {
   return renderChildren(node)
+}
+
+export namespace JSX {
+  export type Element = unknown
+  export interface IntrinsicElements {
+    [elemName: string]: JsxProps
+  }
 }

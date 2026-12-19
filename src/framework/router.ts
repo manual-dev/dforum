@@ -1,13 +1,27 @@
-import { actionHandler } from './action-handler.js'
+import { actionHandler } from './action-handler.ts'
+import type {
+  CompiledRoute,
+  CreateRoutesOptions,
+  DocumentComponent,
+  MatchedRoute,
+  RouteDefinition,
+  StaticAsset,
+  ViewComponent,
+  ViewManifest
+} from './types.ts'
 
 const trailingSlashes = /\/+$/u
 
-function removeTrailingSlashes(pathname) {
+function removeTrailingSlashes(pathname: string): string {
   return pathname.replace(trailingSlashes, '') || '/'
 }
 
-export function formatPreloadLinks(stylesheets, assets, scripts) {
-  const links = []
+export function formatPreloadLinks(
+  stylesheets: Iterable<string>,
+  assets: Map<string, StaticAsset>,
+  scripts: Iterable<string>
+): string[] {
+  const links: string[] = []
 
   for (const href of stylesheets) {
     links.push(`<${href}>; rel=preload; as=style`)
@@ -26,20 +40,24 @@ export function formatPreloadLinks(stylesheets, assets, scripts) {
   return links
 }
 
-function buildViewManifest(View, Document, clientScript) {
+function buildViewManifest(
+  View: ViewComponent,
+  Document: DocumentComponent | undefined,
+  clientScript: string
+): ViewManifest {
   const rootStylesheet = Document?.stylesheet
   const baseScripts = [
     ...(clientScript ? [clientScript] : []),
     ...(View.browserScript ? [View.browserScript] : [])
   ]
   const baseStylesheets = View.stylesheet ? [View.stylesheet] : []
-  const documentAssets = new Map()
+  const documentAssets = new Map<string, StaticAsset>()
 
   for (const asset of Document?.assets ?? []) {
     documentAssets.set(asset.href, asset)
   }
 
-  const viewAssets = new Map()
+  const viewAssets = new Map<string, StaticAsset>()
 
   for (const asset of View.assets ?? []) {
     viewAssets.set(asset.href, asset)
@@ -71,8 +89,8 @@ export function createRoutes({
   NotFound,
   viewHandler,
   clientScript = ''
-}) {
-  const definitions = {
+}: CreateRoutesOptions): CompiledRoute[] {
+  const definitions: Record<string, RouteDefinition> = {
     '/api?fn=:fn': { handler: actionHandler },
     '/api': { handler: actionHandler },
     ...Object.fromEntries(
@@ -115,7 +133,10 @@ export function createRoutes({
   })
 }
 
-export function matchRoute(routes, requestUrl) {
+export function matchRoute(
+  routes: CompiledRoute[],
+  requestUrl: string
+): MatchedRoute | undefined {
   const url = new URL(requestUrl, 'http://localhost')
 
   url.pathname = removeTrailingSlashes(url.pathname)
@@ -133,4 +154,6 @@ export function matchRoute(routes, requestUrl) {
       }
     }
   }
+
+  return undefined
 }

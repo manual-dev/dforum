@@ -1,12 +1,13 @@
-import { buildClient, watchAppBundle } from './build.js'
-import { closeDatabase, openDatabase } from './database.js'
+import { buildClient, watchAppBundle } from './build.ts'
+import { closeDatabase, openDatabase } from './database.ts'
 import {
   buildActiveRoutes,
   clearStaticCache,
   setRoutes,
   startHttpServer
-} from './http.js'
-import { publish } from './live.js'
+} from './http.ts'
+import { publish } from './live.ts'
+import type { AppBundle, ClientBuildResult } from './types.ts'
 
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -27,10 +28,14 @@ const appOutFile = path.join(cacheDirectory, 'app.mjs')
 const appOutFileUrl = pathToFileURL(appOutFile).href
 const client = buildClient()
 
-async function onRebuild({ clientScript }) {
+async function onRebuild({
+  clientScript
+}: ClientBuildResult): Promise<void> {
   clearStaticCache()
 
-  const updated = await import(`${appOutFileUrl}?v=${Date.now()}`)
+  const updated = (await import(
+    `${appOutFileUrl}?v=${Date.now()}`
+  )) as AppBundle
 
   setRoutes(
     buildActiveRoutes({
@@ -48,7 +53,7 @@ const { staticDir, clientScript, ctx } = await watchAppBundle(
   onRebuild,
   client
 )
-const initialApp = await import(appOutFileUrl)
+const initialApp = (await import(appOutFileUrl)) as AppBundle
 
 openDatabase()
 

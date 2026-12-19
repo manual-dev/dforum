@@ -1,19 +1,21 @@
+import type { StaticFileEntry, StaticHandler } from './types.ts'
 import { StatusCodes } from 'http-status-codes'
 import { contentType } from 'mime-types'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, type Stats } from 'node:fs'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 
 const zstdPattern = /\bzstd\b/iu
 
-function acceptsZstd(header = '') {
+function acceptsZstd(header = ''): boolean {
   return zstdPattern.test(header)
 }
 
-function makeEtag(stats) {
+function makeEtag(stats: Stats): string {
   return `W/"${stats.size.toString(16)}-${Math.trunc(stats.mtimeMs).toString(16)}"`
 }
 
-function loadEntry(filePath) {
+function loadEntry(filePath: string): StaticFileEntry | null {
   if (!existsSync(filePath)) {
     return null
   }
@@ -37,22 +39,21 @@ function loadEntry(filePath) {
     zstdContent: hasZstd ? readFileSync(zstdPath) : null,
     zstdEtag: zstdStats ? makeEtag(zstdStats) : null,
     mimeType:
-      contentType(path.extname(filePath)) ||
-      'application/octet-stream',
+      contentType(path.extname(filePath)) || 'application/octet-stream',
     mapHeader: hasMap ? `${path.basename(filePath)}.map` : null
   }
 }
 
-export function createStaticHandler(staticDir) {
+export function createStaticHandler(staticDir: string): StaticHandler {
   const root = path.resolve(staticDir)
-  const cache = new Map()
+  const cache = new Map<string, StaticFileEntry | null>()
 
   function serveStaticFile(
-    request,
-    response,
-    onNotFound,
-    targetUrl = request.url
-  ) {
+    request: IncomingMessage,
+    response: ServerResponse,
+    onNotFound: () => void,
+    targetUrl = request.url ?? '/'
+  ): void {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response
         .writeHead(StatusCodes.METHOD_NOT_ALLOWED, {
@@ -66,7 +67,6 @@ export function createStaticHandler(staticDir) {
     const pathname = decodeURIComponent(
       new URL(targetUrl, 'http://localhost').pathname
     )
-
     const filePath = path.resolve(root, `.${pathname}`)
 
     if (!filePath.startsWith(`${root}${path.sep}`)) {
@@ -91,17 +91,17 @@ export function createStaticHandler(staticDir) {
     const useZstd =
       Boolean(entry.zstdContent) &&
       acceptsZstd(request.headers['accept-encoding'])
-    const body = useZstd ? entry.zstdContent : entry.content
-    const etag = useZstd ? entry.zstdEtag : entry.etag
+    const body = useZstd ? entry.zstdContent! : entry.content
+    const etag = useZstd ? entry.zstdEtag! : entry.etag
 
-    const headers = {
+    const headers: Record<string, string | number> = {
       'Cache-Control': 'public, max-age=31536000, immutable',
       'Content-Type': entry.mimeType,
       'Content-Length': body.length,
       'ETag': etag,
       'Vary': 'Accept-Encoding',
       ...(useZstd ? { 'Content-Encoding': 'zstd' } : {}),
-      ...(entry.mapHeader ? { SourceMap: entry.mapHeader } : {})
+      ...(entry.mapHeader ? { 'SourceMap': entry.mapHeader } : {})
     }
 
     if (request.headers['if-none-match'] === etag) {

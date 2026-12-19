@@ -40,7 +40,7 @@ test('home page loads assets and dispatches browser events', async ({
     .locator('link[rel="stylesheet"]')
     .evaluateAll((links) =>
       links
-        .map((link) => link.href)
+        .map((link) => (link as HTMLLinkElement).href)
         .filter((href) => href.includes('/static/'))
     )
 

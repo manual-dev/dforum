@@ -1,16 +1,12 @@
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync
-} from 'node:fs'
+import type { OpenDatabaseOptions } from './types.ts'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-export let db
-export let sql
+export let db: DatabaseSync | undefined
+export let sql: ReturnType<DatabaseSync['createTagStore']> | undefined
 
-function migrationFiles(directory) {
+function migrationFiles(directory: string): string[] {
   if (!existsSync(directory)) {
     return []
   }
@@ -32,16 +28,17 @@ function migrationFiles(directory) {
   return files
 }
 
-function initializeDatabase(database, app) {
+function initializeDatabase(database: DatabaseSync, app: string): void {
   const directory = path.join(app, 'migrations')
   const files = migrationFiles(directory)
 
   database.exec('BEGIN IMMEDIATE')
 
   try {
-    const version = Number(
-      database.prepare('PRAGMA user_version').get().user_version
-    )
+    const row = database.prepare('PRAGMA user_version').get() as {
+      user_version: number
+    }
+    const version = Number(row.user_version)
 
     if (version > files.length) {
       throw new Error(
@@ -76,7 +73,7 @@ function initializeDatabase(database, app) {
 export function openDatabase({
   app = path.resolve('src/app'),
   file = path.resolve('data/app.sqlite')
-} = {}) {
+}: OpenDatabaseOptions = {}): DatabaseSync {
   if (file !== ':memory:') {
     mkdirSync(path.dirname(file), { recursive: true })
   }
@@ -99,7 +96,7 @@ export function openDatabase({
   return db
 }
 
-export function closeDatabase() {
+export function closeDatabase(): void {
   if (db?.isOpen) {
     db.close()
   }

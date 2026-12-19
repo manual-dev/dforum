@@ -1,9 +1,11 @@
 import { getContext } from '#http'
 
-const subscribers = new Map()
+import type { LiveConnection } from './types.ts'
+
+const subscribers = new Map<string, Set<(message: string) => void>>()
 const invalidTopic = /[\s\0]/u
 
-export function subscribe(topic) {
+export function subscribe(topic: string): void {
   const topics = getContext().subscriptions
 
   if (!topics) {
@@ -19,7 +21,7 @@ export function subscribe(topic) {
   topics.add(topic)
 }
 
-export function publish(topic) {
+export function publish(topic: string): void {
   const clients = subscribers.get(topic)
 
   if (!clients) {
@@ -31,10 +33,12 @@ export function publish(topic) {
   }
 }
 
-export function createLiveConnection(send) {
-  let topics = new Set()
+export function createLiveConnection(
+  send: (message: string) => void
+): LiveConnection {
+  let topics = new Set<string>()
 
-  function remove(topic) {
+  function remove(topic: string): void {
     const clients = subscribers.get(topic)
 
     clients?.delete(send)
@@ -45,7 +49,7 @@ export function createLiveConnection(send) {
   }
 
   return {
-    update(message) {
+    update(message: string) {
       const next = new Set(message.split(' ').filter(Boolean))
 
       for (const topic of topics) {

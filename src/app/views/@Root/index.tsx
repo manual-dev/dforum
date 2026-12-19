@@ -1,4 +1,4 @@
-import LanguagePicker from '../LanguagePicker/index.jsx'
+import LanguagePicker from '../LanguagePicker/index.tsx'
 
 export default ({
   children,

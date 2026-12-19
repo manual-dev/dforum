@@ -1,4 +1,7 @@
-import morphdom from 'morphdom'
+import * as morphdomModule from 'morphdom'
+
+const morphdom: typeof morphdomModule.default.default =
+  morphdomModule.default as unknown as typeof morphdomModule.default.default
 
 const serverPaths = new Set(['api', 'static', '_live'])
 const clientScriptField = '_dforum_client'
@@ -33,7 +36,7 @@ function runPageScript(source, main, signal) {
     script.setAttribute(name, value)
   }
 
-  return new Promise((resolve, reject) => {
+  return new Promise<void>((resolve, reject) => {
     script.addEventListener('load', () => resolve(), {
       once: true,
       signal
@@ -67,11 +70,15 @@ async function morphDocument({ response, signal, preservePosition }) {
 
   const next = new DOMParser().parseFromString(html, 'text/html')
   const pageScripts = [
-    ...next.querySelectorAll('main script[type="module"][src]')
+    ...next.querySelectorAll<HTMLScriptElement>(
+      'main script[type="module"][src]'
+    )
   ]
   const currentScripts = new Set(
     [
-      ...document.querySelectorAll('main script[type="module"][src]')
+      ...document.querySelectorAll<HTMLScriptElement>(
+        'main script[type="module"][src]'
+      )
     ].map((script) => script.src)
   )
   const scriptsToRun = pageScripts.filter(
@@ -104,7 +111,7 @@ function enableClientMarks() {
     return
   }
 
-  for (const field of document.querySelectorAll(
+  for (const field of document.querySelectorAll<HTMLInputElement>(
     `input[name="${clientScriptField}"]`
   )) {
     field.disabled = false

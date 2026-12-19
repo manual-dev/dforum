@@ -1,20 +1,33 @@
-import { closeDatabase, openDatabase } from './database.js'
-import { getLanguage } from './i18n.js'
-import { createLiveConnection, publish } from './live.js'
-import { createRoutes, matchRoute } from './router.js'
-import { createStaticHandler } from './static-handler.js'
-import { viewHandler } from './view-handler.js'
+import { closeDatabase, openDatabase } from './database.ts'
+import { getLanguage } from './i18n.ts'
+import { createLiveConnection, publish } from './live.ts'
+import { createRoutes, matchRoute } from './router.ts'
+import { createStaticHandler } from './static-handler.ts'
+import type {
+  AppBundle,
+  CompiledRoute,
+  HttpServerOptions,
+  MatchedRoute,
+  RequestContext,
+  StaticHandler
+} from './types.ts'
+import { viewHandler } from './view-handler.ts'
 
 import { StatusCodes } from 'http-status-codes'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { createServer } from 'node:http'
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse
+} from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
 
 export { closeDatabase, openDatabase, publish }
 
-export const requests = new AsyncLocalStorage()
+export const requests = new AsyncLocalStorage<RequestContext>()
 
-export function getContext() {
+export function getContext(): RequestContext {
   const context = requests.getStore()
 
   if (!context) {
@@ -26,17 +39,20 @@ export function getContext() {
   return context
 }
 
-let serveStaticFile
-let activeRoutes = createRoutes({
+let serveStaticFile: StaticHandler | undefined
+let activeRoutes: CompiledRoute[] = createRoutes({
   viewHandler,
   clientScript: ''
 })
 
-export function getRoute(requestUrl) {
+export function getRoute(requestUrl: string): MatchedRoute | undefined {
   return matchRoute(activeRoutes, requestUrl)
 }
 
-export async function handleRequest(request, response) {
+export async function handleRequest(
+  request: IncomingMessage,
+  response: ServerResponse
+): Promise<void> {
   try {
     if (serveStaticFile && request.url?.startsWith('/static/')) {
       serveStaticFile(
@@ -73,7 +89,7 @@ export async function handleRequest(request, response) {
   }
 }
 
-function getRequestOrigin(request) {
+function getRequestOrigin(request: IncomingMessage): string | undefined {
   const protocol = request.headers['x-forwarded-proto'] ?? 'http'
   const host =
     request.headers['x-forwarded-host'] ?? request.headers.host
@@ -85,7 +101,7 @@ function getRequestOrigin(request) {
   return URL.parse(`${protocol}://${host}`)?.origin
 }
 
-function attachWebSockets(server) {
+function attachWebSockets(server: Server): void {
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: 8192
@@ -129,11 +145,11 @@ function attachWebSockets(server) {
   server.once('close', () => sockets.close())
 }
 
-export function clearStaticCache() {
+export function clearStaticCache(): void {
   serveStaticFile?.clear()
 }
 
-export function setRoutes(nextRoutes) {
+export function setRoutes(nextRoutes: CompiledRoute[]): void {
   activeRoutes = nextRoutes
 }
 
@@ -142,7 +158,7 @@ export function buildActiveRoutes({
   Document,
   NotFound,
   clientScript = ''
-}) {
+}: AppBundle & { clientScript?: string }): CompiledRoute[] {
   return createRoutes({
     appRoutes,
     Document,
@@ -155,12 +171,12 @@ export function buildActiveRoutes({
 export function startHttpServer({
   staticDir,
   clientScript = '',
-  appRoutes,
+  appRoutes = {},
   Document,
   NotFound,
   port = 3030,
   host = '127.0.0.1'
-} = {}) {
+}: HttpServerOptions = {}): Server {
   serveStaticFile = staticDir
     ? createStaticHandler(staticDir)
     : undefined

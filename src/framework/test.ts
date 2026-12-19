@@ -1,4 +1,4 @@
-import { buildServerEntry } from './build.js'
+import { buildServerEntry } from './build.ts'
 
 import { spawnSync } from 'node:child_process'
 import { globSync, mkdirSync } from 'node:fs'
@@ -8,8 +8,8 @@ const cacheDirectory = path.resolve('node_modules/.cache/dforum')
 
 mkdirSync(cacheDirectory, { recursive: true })
 
-const testFiles = globSync('src/**/*.unit.test.jsx').sort()
-const builtFiles = []
+const testFiles = globSync('src/**/*.unit.test.{jsx,tsx}').sort()
+const builtFiles: string[] = []
 
 for (const [index, file] of testFiles.entries()) {
   const outFile = path.join(cacheDirectory, `test-${index}.mjs`)

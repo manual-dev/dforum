@@ -1,4 +1,4 @@
-import { refresh } from './navigation.js'
+import { refresh } from './navigation.ts'
 
 const socket = new WebSocket('/_live')
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -29,18 +29,16 @@ socket.addEventListener('message', (event) => {
   const jitter = Math.random() * 150
 
   if (event.data === '__dev') {
-    reloadTimer = setTimeout(() => {
-      location.reload()
-    }, jitter)
-
+    location.reload()
     return
   }
 
   reloadTimer = setTimeout(() => {
-    Promise.resolve(refresh()).catch(() => {})
+    Promise.resolve(refresh()).catch(() => { })
   }, jitter)
 })
 
+// @ts-ignore
 window.navigation?.addEventListener(
   'navigatesuccess',
   syncSubscriptions

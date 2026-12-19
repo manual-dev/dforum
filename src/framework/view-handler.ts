@@ -1,22 +1,23 @@
-import { getContext } from './http.js'
-import { locales } from './i18n.js'
-import { renderToString } from './jsx.js'
-import { formatPreloadLinks } from './router.js'
+import { getContext } from './http.ts'
+import { locales } from './i18n.ts'
+import { renderToString } from './jsx.ts'
+import { formatPreloadLinks } from './router.ts'
 
 import { StatusCodes } from 'http-status-codes'
-import {
-  constants as zlibConstants,
-  zstdCompressSync
-} from 'node:zlib'
+import { constants as zlibConstants, zstdCompressSync } from 'node:zlib'
 
 const zstdPattern = /\bzstd\b/iu
 const dynamicZstdOptions = {
   params: { [zlibConstants.ZSTD_c_compressionLevel]: 3 }
 }
 
-export function viewHandler() {
+export function viewHandler(): void {
   const context = getContext()
   const { request, response, View, Document, manifest } = context
+
+  if (!View || !Document || !manifest) {
+    throw new Error('Route is missing view metadata.')
+  }
 
   if (request.method !== 'GET') {
     response.writeHead(StatusCodes.METHOD_NOT_ALLOWED, {
@@ -77,25 +78,18 @@ export function viewHandler() {
       liveTopics: context.subscriptions
     })
   )
-
   const useZstd = zstdPattern.test(
     request.headers['accept-encoding'] ?? ''
   )
-
   const body = useZstd
     ? zstdCompressSync(html, dynamicZstdOptions)
     : Buffer.from(html)
 
-  response.setHeader(
-    'Vary',
-    'App-Navigation, Cookie, Accept-Encoding'
-  )
-
+  response.setHeader('Vary', 'App-Navigation, Cookie, Accept-Encoding')
   response.writeHead(response.statusCode || StatusCodes.OK, {
     'Content-Type': 'text/html; charset=utf-8',
     'Content-Length': body.length,
     ...(useZstd ? { 'Content-Encoding': 'zstd' } : {})
   })
-
   response.end(body)
 }

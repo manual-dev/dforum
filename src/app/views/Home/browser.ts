@@ -9,10 +9,10 @@ function cook(text) {
   return result
 }
 
-const textArea = document.querySelector('#text')
+const textArea = document.querySelector<HTMLTextAreaElement>('#text')
 
-textArea?.addEventListener('input', (event) => {
-  const text = event.target.value
+textArea?.addEventListener('input', () => {
+  const text = textArea.value
   const html = cook(text)
 
   document.querySelector('#preview').innerHTML = html
