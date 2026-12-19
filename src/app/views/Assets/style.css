@@ -1,0 +1,34 @@
+.assetDemo {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 56rem;
+
+  h1,
+  h2,
+  p {
+    margin: 0;
+  }
+}
+
+.poster {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid #322d4c;
+}
+
+.pattern {
+  min-block-size: 12rem;
+  padding: 2rem;
+  border: 1px solid #bc5b45;
+  background: #fff4dc url('./pattern.svg') repeat;
+  background-size: 8rem 8rem;
+
+  h2,
+  p {
+    inline-size: fit-content;
+    padding-block: 0.4rem;
+    padding-inline: 0.6rem;
+    background: #fff4dc;
+  }
+}

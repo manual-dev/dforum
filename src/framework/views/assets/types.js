@@ -1,9 +1,11 @@
 export const MIME_TYPE_BY_EXTENSION = new Map([
   ['.avif', 'image/avif'],
+  ['.css', 'text/css; charset=utf-8'],
   ['.gif', 'image/gif'],
   ['.ico', 'image/vnd.microsoft.icon'],
   ['.jpeg', 'image/jpeg'],
   ['.jpg', 'image/jpeg'],
+  ['.js', 'text/javascript; charset=utf-8'],
   ['.mp3', 'audio/mpeg'],
   ['.mp4', 'video/mp4'],
   ['.mov', 'video/quicktime'],
@@ -23,8 +25,14 @@ export const MIME_TYPE_BY_EXTENSION = new Map([
   ['.xml', 'application/xml; charset=utf-8']
 ])
 
+export const ASSET_MIME_TYPE_BY_EXTENSION = new Map(
+  [...MIME_TYPE_BY_EXTENSION].filter(
+    ([extension]) => extension !== '.css' && extension !== '.js'
+  )
+)
+
 export const ASSET_LOADER = Object.fromEntries(
-  [...MIME_TYPE_BY_EXTENSION.keys()].map((extension) => [
+  [...ASSET_MIME_TYPE_BY_EXTENSION.keys()].map((extension) => [
     extension,
     'file'
   ])

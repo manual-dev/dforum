@@ -1,17 +1,17 @@
-import { getAsset } from './registry.js'
+import { getContext } from '#http'
+import { getFile } from './registry.js'
 
 import {
   CACHE_CONTROL,
-  getContext,
   HTTP_HEADER,
   HTTP_STATUS
-} from '../http/index.jsx'
+} from '../../http/consts.jsx'
 
-export default function assetHandler() {
+export default function fileHandler() {
   const { params, response } = getContext()
-  const asset = getAsset(params.id)
+  const file = getFile(params.id)
 
-  if (!asset) {
+  if (!file) {
     response.writeHead(HTTP_STATUS.NOT_FOUND).end()
 
     return
@@ -19,8 +19,8 @@ export default function assetHandler() {
 
   response.writeHead(HTTP_STATUS.OK, {
     [HTTP_HEADER.CACHE_CONTROL]: CACHE_CONTROL.PUBLIC_IMMUTABLE,
-    [HTTP_HEADER.CONTENT_TYPE]: asset.mimeType
+    [HTTP_HEADER.CONTENT_TYPE]: file.mimeType
   })
 
-  response.end(asset.content)
+  response.end(file.content)
 }

@@ -1,16 +1,12 @@
-import scanForModules from '../scanForModules.js'
-import { getStylesheetFile } from '../stylesheets/registry.js'
+import { buildViewAssets } from './build.js'
+
 import { transformSync } from 'esbuild'
-import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const directory = path.dirname(fileURLToPath(import.meta.url))
 const appDirectory = path.resolve(directory, '../../app')
 const viewsDirectory = path.resolve(appDirectory, 'views')
-const views = new Set(
-  scanForModules('index.jsx').map((file) => path.resolve(file))
-)
 
 export default function loadView(url, context, nextLoad) {
   const loaded = nextLoad(url, { ...context, format: 'module' })
@@ -22,23 +18,15 @@ export default function loadView(url, context, nextLoad) {
   const source = loaded.source.toString()
 
   const file = fileURLToPath(url)
-  const isView = views.has(path.resolve(file))
+  const isView =
+    path.basename(file) === 'index.jsx' &&
+    file.startsWith(`${viewsDirectory}${path.sep}`)
 
-  let browserFile
-  let stylesheet
+  let assets
   let scope
 
   if (isView) {
-    stylesheet = getStylesheetFile(url)
-
-    const colocatedBrowserFile = path.resolve(
-      path.dirname(file),
-      'browser.js'
-    )
-
-    browserFile = existsSync(colocatedBrowserFile)
-      ? colocatedBrowserFile
-      : undefined
+    assets = buildViewAssets(path.dirname(file))
 
     scope = path
       .relative(viewsDirectory, path.dirname(file))
@@ -55,10 +43,18 @@ export default function loadView(url, context, nextLoad) {
   }).code
 
   if (isView) {
-    javascript += `\nview_default.stylesheet = ${JSON.stringify(stylesheet)};\nview_default.apiScope = ${JSON.stringify(scope)};`
+    javascript += `\nview_default.apiScope = ${JSON.stringify(scope)};`
 
-    if (browserFile) {
-      javascript += `\nview_default.browserFile = ${JSON.stringify(browserFile)};`
+    if (assets.stylesheet) {
+      javascript += `\nview_default.stylesheet = ${JSON.stringify(assets.stylesheet)};`
+    }
+
+    if (assets.browserScript) {
+      javascript += `\nview_default.browserScript = ${JSON.stringify(assets.browserScript)};`
+    }
+
+    if (assets.assets.length) {
+      javascript += `\nview_default.assets = ${JSON.stringify(assets.assets)};`
     }
   }
 

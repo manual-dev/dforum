@@ -38,14 +38,30 @@ export function jsx(type, properties = {}, key) {
 
   if (typeof type === 'function') {
     if (type.stylesheet) {
-      getContext().pageStyles.add(type.stylesheet)
+      getContext().pageStylesheets.add(type.stylesheet)
     }
 
-    if (type.browserFile) {
-      getContext().browserFiles.add(type.browserFile)
+    if (type.browserScript) {
+      getContext().browserScripts.add(type.browserScript)
+    }
+
+    if (type.assets) {
+      for (const asset of type.assets) {
+        getContext().preloadAssets.set(asset.href, asset)
+      }
     }
 
     return type(elementProperties)
+  }
+
+  if (
+    type === 'img' &&
+    elementProperties.src?.startsWith('/public/file/')
+  ) {
+    getContext().preloadAssets.set(elementProperties.src, {
+      href: elementProperties.src,
+      as: 'image'
+    })
   }
 
   if (type === Fragment) {

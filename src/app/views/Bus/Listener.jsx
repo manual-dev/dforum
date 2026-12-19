@@ -1,9 +1,10 @@
 import { bus } from '#bus'
 import { t } from '#i18n'
+import { publish,subscribe } from '#live'
 import copy from './copy.js'
-import { subscribe, publish } from '#live'
 
 const topic = 'bus-demo.message'
+
 let message
 let received = 0
 let listening = true

@@ -1,29 +1,19 @@
 import removeTrailingSlashes from './removeTrailingSlashes.jsx'
 
 import appRoutes from '../../app/routes.jsx'
+import NotFound from '../../app/views/NotFound/index.jsx'
 import { handler as apiHandler } from '../api/index.jsx'
-import { handler as assetHandler } from '../assets/index.jsx'
-import { handler as browserScriptHandler } from '../browser-scripts/index.jsx'
-import { handler as stylesheetHandler } from '../stylesheets/index.jsx'
 import {
-  getView,
-  handler as viewHandler,
-  registerView
+  fileHandler,
+  handler as viewHandler
 } from '../views/index.jsx'
-
-for (const [pathname, View] of Object.entries(appRoutes)) {
-  registerView(pathname, View)
-}
-
-const notFoundView = getView()
 
 const viewRoutes = Object.fromEntries(
   Object.entries(appRoutes).map(([pathname, View]) => [
     pathname,
     {
       handler: viewHandler,
-      View: getView(pathname),
-      styles: View.stylesheet ? [View.stylesheet] : []
+      View
     }
   ])
 )
@@ -31,14 +21,11 @@ const viewRoutes = Object.fromEntries(
 const routeDefinitions = {
   '/api?fn=:fn': { handler: apiHandler },
   '/api': { handler: apiHandler },
-  '/public/file/:id': { handler: assetHandler },
-  '/public/stylesheet?id=:id': { handler: stylesheetHandler },
-  '/public/script/:id.js': { handler: browserScriptHandler },
+  '/public/file/:id': { handler: fileHandler },
   ...viewRoutes,
   '/*': {
     handler: viewHandler,
-    View: notFoundView,
-    styles: notFoundView.stylesheet ? [notFoundView.stylesheet] : []
+    View: NotFound
   }
 }
 

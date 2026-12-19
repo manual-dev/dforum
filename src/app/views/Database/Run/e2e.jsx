@@ -5,15 +5,22 @@ test('the route stylesheet includes nested component styles', async ({
 }) => {
   await page.goto('/database/run')
 
-  const stylesheet = await page
+  const stylesheets = await page
     .locator('main link[rel="stylesheet"]')
-    .getAttribute('href')
+    .evaluateAll((links) => links.map((link) => link.href))
 
-  const response = await page.request.get(stylesheet)
-  const css = await response.text()
+  const responses = await Promise.all(
+    stylesheets.map((stylesheet) => page.request.get(stylesheet))
+  )
 
-  expect(response.status()).toBe(200)
-  expect(css).toContain('.main')
-  expect(css).toContain('.button')
-  expect(css).toContain('background: var(--button-background)')
+  const css = await Promise.all(responses.map((response) => response.text()))
+  const contents = css.join('\n')
+
+  expect(responses.every((response) => response.status() === 200)).toBe(
+    true
+  )
+
+  expect(contents).toContain('.main')
+  expect(contents).toContain('.button')
+  expect(contents).toContain('background: var(--button-background)')
 })

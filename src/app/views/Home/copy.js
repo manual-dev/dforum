@@ -13,6 +13,10 @@ export default defineMessages({
     id: 'home.database',
     defaultMessage: 'try the database'
   },
+  assets: {
+    id: 'home.assets',
+    defaultMessage: 'see colocated view assets'
+  },
   party: { id: 'home.party', defaultMessage: 'Party!' },
   markdown: {
     id: 'home.markdown',

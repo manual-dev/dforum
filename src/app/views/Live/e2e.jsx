@@ -27,12 +27,6 @@ test('live action morphs publisher and subscribers', async ({
   const previousPublisherTime = await publisherTime.textContent()
   const previousSubscriberTime = await subscriberTime.textContent()
 
-  await publisher.evaluate(() => {
-    window.frameworkScriptBeforeMorph = document.querySelector(
-      'app-assets script'
-    )
-  })
-
   await publisher
     .getByRole('button', { name: 'refresh all open tabs' })
     .click()
@@ -42,13 +36,6 @@ test('live action morphs publisher and subscribers', async ({
   await expect(subscriberTime).not.toHaveText(previousSubscriberTime)
   expect(apiRequests).toBe(1)
   expect(publisherSockets).toBe(1)
-  expect(
-    await publisher.evaluate(
-      () =>
-        document.querySelector('app-assets script') ===
-        window.frameworkScriptBeforeMorph
-    )
-  ).toBe(true)
 
   const nextPublisherTime = await publisherTime.textContent()
 

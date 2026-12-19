@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#f8b36a" />
+      <stop offset="1" stop-color="#6d4b82" />
+    </linearGradient>
+    <pattern id="stripes" width="960" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 0h960" stroke="#f9dfb3" stroke-opacity=".55" stroke-width="7" />
+    </pattern>
+  </defs>
+  <rect width="960" height="560" fill="url(#sky)" />
+  <circle cx="700" cy="190" r="82" fill="#fff0bb" />
+  <path d="M0 440 245 195l195 200 160-155 360 320H0Z" fill="#322d4c" />
+  <path d="M0 440 245 195l195 200 160-155 360 320H0Z" fill="url(#stripes)" />
+  <path d="M0 485 290 330l210 130 180-95 280 140v55H0Z" fill="#211f38" />
+</svg>

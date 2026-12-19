@@ -18,6 +18,9 @@ export default () => {
       <p>
         <a href='/database'>{t(copy.database)}</a>
       </p>
+      <p>
+        <a href='/assets'>{t(copy.assets)}</a>
+      </p>
       <button id='party'>{t(copy.party)}</button>
       {t(copy.markdown)}
       <textarea id='text' />

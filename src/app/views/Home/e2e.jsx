@@ -14,7 +14,7 @@ test('home page loads assets and dispatches browser events', async ({
     .locator('main script[type="module"]')
     .getAttribute('src')
 
-  expect(scriptUrl).toContain('/public/script/')
+  expect(scriptUrl).toContain('/public/file/')
 
   const script = await page.request.get(scriptUrl)
 
@@ -31,19 +31,23 @@ test('home page loads assets and dispatches browser events', async ({
     'ready'
   )
 
+  await page.locator('#text').fill('# markdown works')
+  await expect(
+    page.locator('#preview h1')
+  ).toHaveText('markdown works')
+
   const stylesheets = await page
     .locator('link[rel="stylesheet"]')
     .evaluateAll((links) =>
       links
         .map((link) => link.href)
-        .filter((href) => href.includes('/public/stylesheet?id='))
+        .filter((href) => href.includes('/public/file/'))
     )
 
   expect(stylesheets).toHaveLength(2)
 
   for (const href of stylesheets) {
-    expect(new URL(href).pathname).toBe('/public/stylesheet')
-    expect(new URL(href).searchParams.get('id')).toBeTruthy()
+    expect(new URL(href).pathname).toContain('/public/file/')
 
     const stylesheet = await page.request.get(href)
 

@@ -1,6 +1,5 @@
 import { t } from '#i18n'
 import copy from './copy.js'
-
 import Emitter from './Emitter.jsx'
 import Listener from './Listener.jsx'
 

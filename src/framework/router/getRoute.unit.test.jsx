@@ -11,18 +11,18 @@ test('returns the home view route', () => {
   assert.equal(route.View.apiScope, 'Home')
 })
 
-test('matches a browser script route and exposes its id', () => {
-  const route = getRoute('/public/script/abc123.js')
+test('matches a public file route and exposes its id', () => {
+  const route = getRoute('/public/file/abc123.js')
 
-  assert.equal(route.handler.name, 'browserScriptHandler')
-  assert.equal(route.params.id, 'abc123')
+  assert.equal(route.handler.name, 'fileHandler')
+  assert.equal(route.params.id, 'abc123.js')
 })
 
-test('returns URLPattern search parameters', () => {
-  const route = getRoute('/public/stylesheet?id=abc123')
+test('matches a public stylesheet file', () => {
+  const route = getRoute('/public/file/abc123.css')
 
-  assert.equal(route.handler.name, 'stylesheetHandler')
-  assert.deepEqual(route.params, { id: 'abc123' })
+  assert.equal(route.handler.name, 'fileHandler')
+  assert.equal(route.params.id, 'abc123.css')
 })
 
 test('uses the not found view for an unmatched path', () => {

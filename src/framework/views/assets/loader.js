@@ -1,20 +1,21 @@
-import { MIME_TYPE_BY_EXTENSION } from './files.js'
-import { registerAsset } from './registry.js'
+import { registerFile } from './registry.js'
+import { MIME_TYPE_BY_EXTENSION } from './types.js'
 
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export function registerBuiltAssets(outputFiles) {
+export function registerBuiltFiles(outputFiles) {
   for (const file of outputFiles) {
-    const extension = path.extname(file.path)
-    const mimeType = MIME_TYPE_BY_EXTENSION.get(extension)
+    const mimeType = MIME_TYPE_BY_EXTENSION.get(path.extname(file.path))
 
     if (mimeType) {
-      const id = path.basename(file.path)
-
-      registerAsset({ id, content: file.contents, mimeType })
+      registerFile({
+        id: path.basename(file.path),
+        content: file.contents,
+        mimeType
+      })
     }
   }
 }
@@ -25,7 +26,7 @@ export function loadAsset(url) {
   const extension = path.extname(file)
   const id = `${createHash('sha256').update(content).digest('hex').slice(0, 16)}${extension}`
 
-  registerAsset({
+  registerFile({
     id,
     content,
     mimeType: MIME_TYPE_BY_EXTENSION.get(extension)

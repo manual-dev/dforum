@@ -2,7 +2,7 @@
 set -eu
 
 sh scripts/install-caddy.sh
-setsid node \
+node \
   --import ./src/framework/nodeLoader.js \
   --watch \
   --watch-path=src/app \
@@ -12,7 +12,7 @@ server_pid=$!
 
 stop_server() {
   trap - EXIT INT TERM
-  /bin/kill -TERM -- "-$server_pid" 2>/dev/null || true
+  /bin/kill -TERM "$server_pid" 2>/dev/null || true
   wait "$server_pid" 2>/dev/null || true
 }
 
