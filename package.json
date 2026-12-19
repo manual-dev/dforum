@@ -13,7 +13,7 @@
   "scripts": {
     "start": "node --watch --watch-path=src/framework src/framework/start.js",
     "test": "node src/framework/test.js",
-    "test:e2e": "playwright test --config config/playwright.config.js",
+    "test:e2e": "playwright test",
     "format": "(oxlint --fix --silent || oxlint --fix) && stylelint \"src/**/*.css\" --fix && prettier --write . && oxlint --fix"
   },
   "devDependencies": {
