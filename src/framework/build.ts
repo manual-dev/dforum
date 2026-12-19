@@ -1,13 +1,4 @@
-import type { ClientBuildResult, StaticAsset, ViewMetadata } from './types.ts'
-import {
-  build,
-  type BuildContext,
-  type BuildOptions,
-  buildSync,
-  context,
-  type Loader,
-  type Plugin
-} from 'esbuild'
+import { build, buildSync, context } from 'esbuild'
 import { lookup } from 'mime-types'
 import { createHash } from 'node:crypto'
 import {
@@ -18,7 +9,22 @@ import {
 } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { constants as zlibConstants, zstdCompressSync } from 'node:zlib'
+import {
+  constants as zlibConstants,
+  zstdCompressSync
+} from 'node:zlib'
+
+import type {
+  ClientBuildResult,
+  StaticAsset,
+  ViewMetadata
+} from './types.ts'
+import type {
+  BuildContext,
+  BuildOptions,
+  Loader,
+  Plugin
+} from 'esbuild'
 
 const frameworkDirectory = path.dirname(
   fileURLToPath(import.meta.url)
@@ -57,7 +63,12 @@ const ASSET_EXTENSIONS = [
 ]
 
 const ASSET_EXTENSION_SET = new Set(ASSET_EXTENSIONS)
-const COMPRESSIBLE_EXTENSIONS = new Set(['.js', '.css', '.svg', '.map'])
+const COMPRESSIBLE_EXTENSIONS = new Set([
+  '.js',
+  '.css',
+  '.svg',
+  '.map'
+])
 const ASSET_LOADERS: Record<string, Loader> = Object.fromEntries(
   ASSET_EXTENSIONS.map((ext) => [ext, 'file' as Loader])
 )
@@ -175,6 +186,7 @@ function buildViewAssets(
   const stylesheetOutput = outputs.find((file) =>
     file.endsWith('.css')
   )
+
   const assets: StaticAsset[] = []
 
   for (const file of outputs) {
@@ -278,10 +290,12 @@ export function createAssetsPlugin(
             clientScript,
             viewDirectory
           )
+
           const apiScope = path
             .relative(viewsDirectory, viewDirectory)
             .split(path.sep)
             .join('/')
+
           const metadata: ViewMetadata = {
             apiScope,
             ...(assets.stylesheet
@@ -322,12 +336,14 @@ export function buildClient(
     frameworkDirectory,
     'client/index.ts'
   )
+
   const outputs = buildBrowserBundle(staticDir, {
     entryPoints: [clientEntry],
     loader: ASSET_LOADERS,
     entryNames: 'client-[hash]',
     metafile: true
   })
+
   const output = outputs.find((file) => file.endsWith('.js'))!
 
   return {
@@ -369,24 +385,29 @@ export async function watchAppBundle(
   const externalsPlugin: Plugin = {
     name: 'dforum-framework-externals',
     setup(buildInstance) {
-      buildInstance.onResolve({ filter: hashImportFilter }, (args) => {
-        const target = FRAMEWORK_IMPORT_MAP.get(args.path)
+      buildInstance.onResolve(
+        { filter: hashImportFilter },
+        (args) => {
+          const target = FRAMEWORK_IMPORT_MAP.get(args.path)
 
-        if (!target) {
-          return undefined
+          if (!target) {
+            return undefined
+          }
+
+          const absolute = path.resolve(frameworkDirectory, target)
+          const relative = path
+            .relative(outDir, absolute)
+            .split(path.sep)
+            .join('/')
+
+          return {
+            path: relative.startsWith('.')
+              ? relative
+              : `./${relative}`,
+            external: true
+          }
         }
-
-        const absolute = path.resolve(frameworkDirectory, target)
-        const relative = path
-          .relative(outDir, absolute)
-          .split(path.sep)
-          .join('/')
-
-        return {
-          path: relative.startsWith('.') ? relative : `./${relative}`,
-          external: true
-        }
-      })
+      )
     }
   }
 

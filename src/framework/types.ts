@@ -13,8 +13,9 @@ export interface ViewMetadata {
   assets?: StaticAsset[]
 }
 
-export interface ViewComponent<P = Record<string, unknown>>
-  extends ViewMetadata {
+export interface ViewComponent<
+  P = Record<string, unknown>
+> extends ViewMetadata {
   (props?: P): unknown
 }
 
@@ -62,7 +63,8 @@ export interface LanguageContext {
   intl: IntlShape<string>
 }
 
-export interface RequestContext extends MatchedRoute, LanguageContext {
+export interface RequestContext
+  extends MatchedRoute, LanguageContext {
   request: IncomingMessage
   response: ServerResponse
   subscriptions?: Set<string>

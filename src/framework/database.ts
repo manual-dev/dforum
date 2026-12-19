@@ -1,7 +1,13 @@
-import type { OpenDatabaseOptions } from './types.ts'
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync
+} from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+
+import type { OpenDatabaseOptions } from './types.ts'
 
 export let db: DatabaseSync | undefined
 export let sql: ReturnType<DatabaseSync['createTagStore']> | undefined
@@ -28,7 +34,10 @@ function migrationFiles(directory: string): string[] {
   return files
 }
 
-function initializeDatabase(database: DatabaseSync, app: string): void {
+function initializeDatabase(
+  database: DatabaseSync,
+  app: string
+): void {
   const directory = path.join(app, 'migrations')
   const files = migrationFiles(directory)
 

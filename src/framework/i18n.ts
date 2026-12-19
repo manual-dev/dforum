@@ -1,9 +1,11 @@
 import { getContext } from '#http'
 
-import type { LanguageContext } from './types.ts'
-import { createIntl, type IntlShape } from '@formatjs/intl'
+import { createIntl } from '@formatjs/intl'
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+
+import type { LanguageContext } from './types.ts'
+import type { IntlShape } from '@formatjs/intl'
 
 const localeDirectory = path.resolve('src/app/locales')
 const catalogs = new Map<string, IntlShape>([

@@ -4,7 +4,10 @@ import { renderToString } from './jsx.ts'
 import { formatPreloadLinks } from './router.ts'
 
 import { StatusCodes } from 'http-status-codes'
-import { constants as zlibConstants, zstdCompressSync } from 'node:zlib'
+import {
+  constants as zlibConstants,
+  zstdCompressSync
+} from 'node:zlib'
 
 const zstdPattern = /\bzstd\b/iu
 const dynamicZstdOptions = {
@@ -78,18 +81,25 @@ export function viewHandler(): void {
       liveTopics: context.subscriptions
     })
   )
+
   const useZstd = zstdPattern.test(
     request.headers['accept-encoding'] ?? ''
   )
+
   const body = useZstd
     ? zstdCompressSync(html, dynamicZstdOptions)
     : Buffer.from(html)
 
-  response.setHeader('Vary', 'App-Navigation, Cookie, Accept-Encoding')
+  response.setHeader(
+    'Vary',
+    'App-Navigation, Cookie, Accept-Encoding'
+  )
+
   response.writeHead(response.statusCode || StatusCodes.OK, {
     'Content-Type': 'text/html; charset=utf-8',
     'Content-Length': body.length,
     ...(useZstd ? { 'Content-Encoding': 'zstd' } : {})
   })
+
   response.end(body)
 }

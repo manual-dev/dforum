@@ -5,6 +5,20 @@ import type { LiveConnection } from './types.ts'
 const subscribers = new Map<string, Set<(message: string) => void>>()
 const invalidTopic = /[\s\0]/u
 
+function removeSubscriber(
+  subscribers: Map<string, Set<(message: string) => void>>,
+  topic: string,
+  send: (message: string) => void
+): void {
+  const clients = subscribers.get(topic)
+
+  clients?.delete(send)
+
+  if (!clients?.size) {
+    subscribers.delete(topic)
+  }
+}
+
 export function subscribe(topic: string): void {
   const topics = getContext().subscriptions
 
@@ -38,23 +52,13 @@ export function createLiveConnection(
 ): LiveConnection {
   let topics = new Set<string>()
 
-  function remove(topic: string): void {
-    const clients = subscribers.get(topic)
-
-    clients?.delete(send)
-
-    if (!clients?.size) {
-      subscribers.delete(topic)
-    }
-  }
-
   return {
     update(message: string) {
       const next = new Set(message.split(' ').filter(Boolean))
 
       for (const topic of topics) {
         if (!next.has(topic)) {
-          remove(topic)
+          removeSubscriber(subscribers, topic, send)
         }
       }
 
@@ -75,7 +79,7 @@ export function createLiveConnection(
     },
     close() {
       for (const topic of topics) {
-        remove(topic)
+        removeSubscriber(subscribers, topic, send)
       }
     }
   }

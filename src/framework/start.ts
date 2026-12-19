@@ -7,15 +7,17 @@ import {
   startHttpServer
 } from './http.ts'
 import { publish } from './live.ts'
-import type { AppBundle, ClientBuildResult } from './types.ts'
 
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import type { AppBundle, ClientBuildResult } from './types.ts'
+
 const frameworkDirectory = path.dirname(
   fileURLToPath(import.meta.url)
 )
+
 const rootDirectory = path.resolve(frameworkDirectory, '../..')
 const cacheDirectory = path.join(
   rootDirectory,
@@ -45,6 +47,7 @@ async function onRebuild({
       clientScript
     })
   )
+
   publish('__dev')
 }
 
@@ -53,6 +56,7 @@ const { staticDir, clientScript, ctx } = await watchAppBundle(
   onRebuild,
   client
 )
+
 const initialApp = (await import(appOutFileUrl)) as AppBundle
 
 openDatabase()

@@ -3,6 +3,13 @@ import { getLanguage } from './i18n.ts'
 import { createLiveConnection, publish } from './live.ts'
 import { createRoutes, matchRoute } from './router.ts'
 import { createStaticHandler } from './static-handler.ts'
+import { viewHandler } from './view-handler.ts'
+
+import { StatusCodes } from 'http-status-codes'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { createServer } from 'node:http'
+import { WebSocket, WebSocketServer } from 'ws'
+
 import type {
   AppBundle,
   CompiledRoute,
@@ -11,17 +18,11 @@ import type {
   RequestContext,
   StaticHandler
 } from './types.ts'
-import { viewHandler } from './view-handler.ts'
-
-import { StatusCodes } from 'http-status-codes'
-import { AsyncLocalStorage } from 'node:async_hooks'
-import {
-  createServer,
-  type IncomingMessage,
-  type Server,
-  type ServerResponse
+import type {
+  IncomingMessage,
+  Server,
+  ServerResponse
 } from 'node:http'
-import { WebSocket, WebSocketServer } from 'ws'
 
 export { closeDatabase, openDatabase, publish }
 
@@ -45,7 +46,9 @@ let activeRoutes: CompiledRoute[] = createRoutes({
   clientScript: ''
 })
 
-export function getRoute(requestUrl: string): MatchedRoute | undefined {
+export function getRoute(
+  requestUrl: string
+): MatchedRoute | undefined {
   return matchRoute(activeRoutes, requestUrl)
 }
 
@@ -89,7 +92,9 @@ export async function handleRequest(
   }
 }
 
-function getRequestOrigin(request: IncomingMessage): string | undefined {
+function getRequestOrigin(
+  request: IncomingMessage
+): string | undefined {
   const protocol = request.headers['x-forwarded-proto'] ?? 'http'
   const host =
     request.headers['x-forwarded-host'] ?? request.headers.host

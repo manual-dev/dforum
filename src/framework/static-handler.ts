@@ -1,9 +1,11 @@
-import type { StaticFileEntry, StaticHandler } from './types.ts'
 import { StatusCodes } from 'http-status-codes'
 import { contentType } from 'mime-types'
-import { existsSync, readFileSync, statSync, type Stats } from 'node:fs'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
+
+import type { StaticFileEntry, StaticHandler } from './types.ts'
+import type { Stats } from 'node:fs'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 
 const zstdPattern = /\bzstd\b/iu
 
@@ -39,12 +41,15 @@ function loadEntry(filePath: string): StaticFileEntry | null {
     zstdContent: hasZstd ? readFileSync(zstdPath) : null,
     zstdEtag: zstdStats ? makeEtag(zstdStats) : null,
     mimeType:
-      contentType(path.extname(filePath)) || 'application/octet-stream',
+      contentType(path.extname(filePath)) ||
+      'application/octet-stream',
     mapHeader: hasMap ? `${path.basename(filePath)}.map` : null
   }
 }
 
-export function createStaticHandler(staticDir: string): StaticHandler {
+export function createStaticHandler(
+  staticDir: string
+): StaticHandler {
   const root = path.resolve(staticDir)
   const cache = new Map<string, StaticFileEntry | null>()
 
@@ -67,6 +72,7 @@ export function createStaticHandler(staticDir: string): StaticHandler {
     const pathname = decodeURIComponent(
       new URL(targetUrl, 'http://localhost').pathname
     )
+
     const filePath = path.resolve(root, `.${pathname}`)
 
     if (!filePath.startsWith(`${root}${path.sep}`)) {
@@ -101,7 +107,7 @@ export function createStaticHandler(staticDir: string): StaticHandler {
       'ETag': etag,
       'Vary': 'Accept-Encoding',
       ...(useZstd ? { 'Content-Encoding': 'zstd' } : {}),
-      ...(entry.mapHeader ? { 'SourceMap': entry.mapHeader } : {})
+      ...(entry.mapHeader ? { SourceMap: entry.mapHeader } : {})
     }
 
     if (request.headers['if-none-match'] === etag) {

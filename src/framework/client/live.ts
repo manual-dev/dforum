@@ -30,15 +30,15 @@ socket.addEventListener('message', (event) => {
 
   if (event.data === '__dev') {
     location.reload()
+
     return
   }
 
   reloadTimer = setTimeout(() => {
-    Promise.resolve(refresh()).catch(() => { })
+    Promise.resolve(refresh()).catch(() => {})
   }, jitter)
 })
 
-// @ts-ignore
 window.navigation?.addEventListener(
   'navigatesuccess',
   syncSubscriptions
