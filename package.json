@@ -12,9 +12,8 @@
     "#database": "./src/framework/database.js"
   },
   "scripts": {
-    "start": "sh scripts/start.sh",
+    "start": "node --watch --watch-path=src/app --watch-path=src/framework src/framework/start.js",
     "test": "node src/framework/test.js",
-    "smoke": "sh scripts/smoke.sh",
     "test:e2e": "playwright test --config config/playwright.config.js",
     "format": "(oxlint --fix --silent || oxlint --fix) && stylelint \"src/**/*.css\" --fix && prettier --write . && oxlint --fix"
   },

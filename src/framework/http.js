@@ -13,9 +13,15 @@ import Document from '../app/views/@Root/index.jsx'
 import { StatusCodes } from 'http-status-codes'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createServer } from 'node:http'
+import { constants as zlibConstants, zstdCompressSync } from 'node:zlib'
 import { WebSocket, WebSocketServer } from 'ws'
 
 export { closeDatabase, openDatabase }
+
+const zstdPattern = /\bzstd\b/iu
+const dynamicZstdOptions = {
+  params: { [zlibConstants.ZSTD_c_compressionLevel]: 3 }
+}
 
 export const requests = new AsyncLocalStorage()
 
@@ -89,24 +95,29 @@ function viewHandler() {
     }
   }
 
-  response.setHeader('Vary', 'App-Navigation, Cookie')
-  response.writeHead(response.statusCode || StatusCodes.OK, {
-    'Content-Type': 'text/html; charset=utf-8'
-  })
-
-  response.end(
-    renderToString(
-      Document({
-        children: page,
-        browserScripts: [...context.browserScripts],
-        rootStylesheet: manifest.rootStylesheet,
-        pageStylesheets: [...context.pageStylesheets],
-        locale: context.locale,
-        locales,
-        liveTopics: context.subscriptions
-      })
-    )
+  const html = renderToString(
+    Document({
+      children: page,
+      browserScripts: [...context.browserScripts],
+      rootStylesheet: manifest.rootStylesheet,
+      pageStylesheets: [...context.pageStylesheets],
+      locale: context.locale,
+      locales,
+      liveTopics: context.subscriptions
+    })
   )
+  const useZstd = zstdPattern.test(request.headers['accept-encoding'] ?? '')
+  const body = useZstd
+    ? zstdCompressSync(html, dynamicZstdOptions)
+    : Buffer.from(html)
+
+  response.setHeader('Vary', 'App-Navigation, Cookie, Accept-Encoding')
+  response.writeHead(response.statusCode || StatusCodes.OK, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': body.length,
+    ...(useZstd ? { 'Content-Encoding': 'zstd' } : {})
+  })
+  response.end(body)
 }
 
 export function getRoute(requestUrl) {
