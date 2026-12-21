@@ -55,6 +55,30 @@ export async function handleRequest(
   }
 }
 
+function upgradeLiveSocket(
+  request: Request,
+  server: Server<WebSocketData>
+): Response | undefined {
+  const origin = request.headers.get('origin')
+
+  if (
+    !origin ||
+    URL.parse(origin)?.host !== request.headers.get('host')
+  ) {
+    return new Response('Forbidden', {
+      status: StatusCodes.FORBIDDEN
+    })
+  }
+
+  if (server.upgrade(request, { data: {} })) {
+    return
+  }
+
+  return new Response('WebSocket upgrade failed', {
+    status: StatusCodes.BAD_REQUEST
+  })
+}
+
 export function startHttpServer({
   staticDir,
   port = 3030,
@@ -66,40 +90,24 @@ export function startHttpServer({
     maxRequestBodySize: MAX_UPLOAD_BYTES * 10 + 65_536,
     routes: {
       ...(staticDir ? { '/static/*': { dir: staticDir } } : {}),
-      '/media/variants/*': { dir: VARIANTS_DIR },
-      '/_live': (request, bunServer) => {
-        const origin = request.headers.get('origin')
-
-        if (
-          !origin ||
-          URL.parse(origin)?.host !== request.headers.get('host')
-        ) {
-          return new Response('Forbidden', {
-            status: StatusCodes.FORBIDDEN
-          })
-        }
-
-        const upgraded = bunServer.upgrade(request, { data: {} })
-
-        if (upgraded) {
-          return new Response(null)
-        }
-
-        return new Response('WebSocket upgrade failed', {
-          status: StatusCodes.BAD_REQUEST
-        })
-      }
+      '/media/variants/*': { dir: VARIANTS_DIR }
     },
-    fetch: handleRequest,
+    fetch(request, bunServer) {
+      if (
+        request.headers.get('upgrade')?.toLowerCase() === 'websocket'
+      ) {
+        return upgradeLiveSocket(request, bunServer)
+      }
+
+      return handleRequest(request)
+    },
     websocket: {
       maxPayloadLength: 8192,
       open(webSocket) {
-        const connectionSocket = webSocket
-
-        connectionSocket.data.connection = createLiveConnection(
+        webSocket.data.connection = createLiveConnection(
           (message) => {
-            if (connectionSocket.readyState === 1) {
-              connectionSocket.send(message)
+            if (webSocket.readyState === 1) {
+              webSocket.send(message)
             }
           }
         )

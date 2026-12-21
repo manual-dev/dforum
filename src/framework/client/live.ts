@@ -1,6 +1,10 @@
 import { refresh } from './navigation.ts'
 
-const socket = new WebSocket('/_live')
+const socketUrl = new URL(location.href)
+socketUrl.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+socketUrl.hash = ''
+
+const socket = new WebSocket(socketUrl.href)
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]'])
 const isLocal = localHosts.has(location.hostname)
 
