@@ -1,4 +1,4 @@
-import { Database, type SQLQueryBindings } from 'bun:sqlite'
+import { Database } from 'bun:sqlite'
 import {
   existsSync,
   mkdirSync,
@@ -9,41 +9,7 @@ import path from 'node:path'
 
 import type { OpenDatabaseOptions } from './types.ts'
 
-export interface SqlTagStore {
-  get(
-    strings: TemplateStringsArray,
-    ...values: SQLQueryBindings[]
-  ): any
-  all(
-    strings: TemplateStringsArray,
-    ...values: SQLQueryBindings[]
-  ): any[]
-  run(
-    strings: TemplateStringsArray,
-    ...values: SQLQueryBindings[]
-  ): any
-}
-
 export let db: Database | undefined
-export let sql: SqlTagStore | undefined
-
-function createTagStore(database: Database): SqlTagStore {
-  function compile(strings: TemplateStringsArray): string {
-    return strings.join('?')
-  }
-
-  return {
-    get(strings, ...values) {
-      return database.query(compile(strings)).get(...values)
-    },
-    all(strings, ...values) {
-      return database.query(compile(strings)).all(...values)
-    },
-    run(strings, ...values) {
-      return database.query(compile(strings)).run(...values)
-    }
-  }
-}
 
 function migrationFiles(directory: string): string[] {
   if (!existsSync(directory)) {
@@ -71,7 +37,7 @@ function initializeDatabase(database: Database, app: string): void {
   const directory = path.join(app, 'migrations')
   const files = migrationFiles(directory)
 
-  database.exec('BEGIN IMMEDIATE')
+  database.run('BEGIN IMMEDIATE')
 
   try {
     const row = database.query('PRAGMA user_version').get() as {
@@ -87,22 +53,20 @@ function initializeDatabase(database: Database, app: string): void {
 
     for (const file of files.slice(version)) {
       try {
-        database.exec(
-          readFileSync(path.join(directory, file), 'utf8')
-        )
+        database.run(readFileSync(path.join(directory, file), 'utf8'))
       } catch (cause) {
         throw new Error(`Migration ${file} failed`, { cause })
       }
     }
 
     if (version < files.length) {
-      database.exec(`PRAGMA user_version = ${files.length}`)
+      database.run(`PRAGMA user_version = ${files.length}`)
     }
 
-    database.exec('COMMIT')
+    database.run('COMMIT')
   } catch (error) {
     if (database.inTransaction) {
-      database.exec('ROLLBACK')
+      database.run('ROLLBACK')
     }
 
     throw error
@@ -119,10 +83,10 @@ export function openDatabase({
 
   db?.close()
   db = new Database(file, { create: true })
-  sql = createTagStore(db)
 
   try {
-    db.exec('PRAGMA journal_mode = WAL')
+    db.run('PRAGMA journal_mode = WAL')
+    db.run('PRAGMA foreign_keys = ON')
     initializeDatabase(db, app)
   } catch (error) {
     db.close()

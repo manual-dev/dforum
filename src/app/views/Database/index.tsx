@@ -1,9 +1,13 @@
-import { sql } from '#database'
+import { db } from '#database'
 
 export const route = '/database'
 
 export default () => {
-  const { version } = sql.get`SELECT sqlite_version() AS version`
+  const { version } = db!
+    .query('SELECT sqlite_version() AS version')
+    .get() as {
+    version: string
+  }
 
   return (
     <>
@@ -19,7 +23,7 @@ export default () => {
         <a href='/database/rows'>show rows from a query</a>
       </p>
       <p>
-        <a href='/database/run'>try sql.run with a form</a>
+        <a href='/database/run'>try a query with a form</a>
       </p>
     </>
   )

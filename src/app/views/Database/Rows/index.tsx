@@ -1,14 +1,18 @@
-import { sql } from '#database'
+import { db } from '#database'
 
 export const route = '/database/rows'
 
 export default () => {
-  const rows = sql.all`
+  const rows = db!
+    .query(
+      `
     SELECT name, type, ncol
     FROM pragma_table_list
     WHERE schema = 'main'
     ORDER BY name
   `
+    )
+    .all() as { name: string; type: string; ncol: number }[]
 
   return (
     <>

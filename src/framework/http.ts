@@ -3,6 +3,7 @@ import { closeDatabase, openDatabase } from './database.ts'
 import { getLanguage } from './i18n.ts'
 import { createLiveConnection, publish } from './live.ts'
 import { getRoute } from './router.ts'
+import { MAX_UPLOAD_BYTES, VARIANTS_DIR } from './media.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
@@ -62,8 +63,10 @@ export function startHttpServer({
   const server = Bun.serve<WebSocketData>({
     hostname: host,
     port,
+    maxRequestBodySize: MAX_UPLOAD_BYTES * 10 + 65_536,
     routes: {
       ...(staticDir ? { '/static/*': { dir: staticDir } } : {}),
+      '/media/variants/*': { dir: VARIANTS_DIR },
       '/_live': (request, bunServer) => {
         const origin = request.headers.get('origin')
 

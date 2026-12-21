@@ -1,6 +1,5 @@
-import { db, sql } from '#database'
+import { db } from '#database'
 
-import { mkdir, unlink } from 'node:fs/promises'
 import path from 'node:path'
 
 export const MEDIA_DIR = path.resolve('data/media')
@@ -67,22 +66,6 @@ function sha256Hex(data: Uint8Array): string {
   return new Bun.CryptoHasher('sha256').update(data).digest('hex')
 }
 
-async function ensureDirectories(): Promise<void> {
-  await Promise.all([
-    mkdir(ORIGINALS_DIR, { recursive: true }),
-    mkdir(VARIANTS_DIR, { recursive: true })
-  ])
-}
-
-async function writeIfMissing(
-  filePath: string,
-  data: Uint8Array
-): Promise<void> {
-  if (!(await Bun.file(filePath).exists())) {
-    await Bun.write(filePath, data)
-  }
-}
-
 async function prepareImage(
   data: Uint8Array
 ): Promise<PreparedImage | undefined> {
@@ -141,12 +124,16 @@ async function prepareImage(
 
 function mapMediaRow(row: Record<string, unknown>): MediaRecord {
   const id = Number(row.id)
-  const variantRows = sql!.all`
+  const variantRows = db!
+    .query(
+      `
     SELECT id, hash, mime_type, format, size, width, height
     FROM media_variants
-    WHERE media_id = ${id}
+    WHERE media_id = ?
     ORDER BY width ASC
-  ` as Record<string, unknown>[]
+  `
+    )
+    .all(id) as Record<string, unknown>[]
 
   return {
     id,
@@ -167,17 +154,21 @@ function mapMediaRow(row: Record<string, unknown>): MediaRecord {
       size: Number(variant.size),
       width: Number(variant.width),
       height: Number(variant.height),
-      url: `/media/${variant.hash}.${variant.format}`
+      url: `/media/variants/${variant.hash}.${variant.format}`
     }))
   }
 }
 
 export function getMedia(id: number): MediaRecord | undefined {
-  const row = sql!.get`
+  const row = db!
+    .query(
+      `
     SELECT id, owner_id, filename, mime_type, original_hash, size, width, height, created_at
     FROM media
-    WHERE id = ${id}
-  ` as Record<string, unknown> | undefined
+    WHERE id = ?
+  `
+    )
+    .get(id) as Record<string, unknown> | undefined
 
   return row ? mapMediaRow(row) : undefined
 }
@@ -185,17 +176,25 @@ export function getMedia(id: number): MediaRecord | undefined {
 export function listMedia(ownerId?: number): MediaRecord[] {
   const rows = (
     ownerId === undefined
-      ? sql!.all`
+      ? db!
+          .query(
+            `
           SELECT id, owner_id, filename, mime_type, original_hash, size, width, height, created_at
           FROM media
           ORDER BY id DESC
         `
-      : sql!.all`
+          )
+          .all()
+      : db!
+          .query(
+            `
           SELECT id, owner_id, filename, mime_type, original_hash, size, width, height, created_at
           FROM media
-          WHERE owner_id = ${ownerId}
+          WHERE owner_id = ?
           ORDER BY id DESC
         `
+          )
+          .all(ownerId)
   ) as Record<string, unknown>[]
 
   return rows.map(mapMediaRow)
@@ -211,9 +210,13 @@ export async function saveMedia({
 
   const data = new Uint8Array(await file.arrayBuffer())
   const digest = sha256Hex(data)
-  const existing = sql!.get`
-    SELECT id FROM media WHERE owner_id = ${ownerId} AND original_hash = ${digest}
-  ` as { id: number } | undefined
+  const existing = db!
+    .query(
+      `
+    SELECT id FROM media WHERE owner_id = ? AND original_hash = ?
+  `
+    )
+    .get(ownerId, digest) as { id: number } | undefined
 
   if (existing) {
     return getMedia(Number(existing.id))
@@ -225,11 +228,10 @@ export async function saveMedia({
     return undefined
   }
 
-  await ensureDirectories()
   await Promise.all([
-    writeIfMissing(path.join(ORIGINALS_DIR, digest), data),
+    Bun.write(path.join(ORIGINALS_DIR, digest), data),
     ...prepared.variants.map((variant) =>
-      writeIfMissing(
+      Bun.write(
         path.join(VARIANTS_DIR, `${variant.hash}.${variant.format}`),
         variant.data
       )
@@ -238,41 +240,60 @@ export async function saveMedia({
 
   const filename = path.basename(file.name || 'upload')
 
-  db!.exec('SAVEPOINT save_media')
-
-  try {
-    const inserted = sql!.get`
+  const insertMedia = db!.transaction(() => {
+    const inserted = db!
+      .query(
+        `
       INSERT INTO media (owner_id, filename, mime_type, original_hash, size, width, height)
-      VALUES (${ownerId}, ${filename}, ${prepared.mimeType}, ${digest}, ${data.byteLength}, ${prepared.width}, ${prepared.height})
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(owner_id, original_hash) DO NOTHING
       RETURNING id
-    ` as { id: number } | undefined
+    `
+      )
+      .get(
+        ownerId,
+        filename,
+        prepared.mimeType,
+        digest,
+        data.byteLength,
+        prepared.width,
+        prepared.height
+      ) as { id: number } | undefined
 
     if (inserted) {
       for (const variant of prepared.variants) {
-        void sql!.run`
+        db!
+          .query(
+            `
           INSERT INTO media_variants (media_id, hash, mime_type, format, size, width, height)
-          VALUES (${inserted.id}, ${variant.hash}, ${variant.mimeType}, ${variant.format}, ${variant.data.byteLength}, ${variant.width}, ${variant.height})
+          VALUES (?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(hash) DO NOTHING
         `
+          )
+          .run(
+            inserted.id,
+            variant.hash,
+            variant.mimeType,
+            variant.format,
+            variant.data.byteLength,
+            variant.width,
+            variant.height
+          )
       }
     }
 
-    db!.exec('RELEASE save_media')
+    if (inserted) return inserted.id
 
-    if (inserted) {
-      return getMedia(Number(inserted.id))
-    }
+    return (
+      db!
+        .query(
+          'SELECT id FROM media WHERE owner_id = ? AND original_hash = ?'
+        )
+        .get(ownerId, digest) as { id: number }
+    ).id
+  })
 
-    const row = sql!.get`
-      SELECT id FROM media WHERE owner_id = ${ownerId} AND original_hash = ${digest}
-    ` as { id: number }
-
-    return getMedia(Number(row.id))
-  } catch (error) {
-    db!.exec('ROLLBACK TO save_media; RELEASE save_media')
-    throw error
-  }
+  return getMedia(Number(insertMedia()))
 }
 
 export async function deleteMedia(id: number): Promise<boolean> {
@@ -282,28 +303,30 @@ export async function deleteMedia(id: number): Promise<boolean> {
     return false
   }
 
-  void sql!.run`DELETE FROM media WHERE id = ${id}`
+  db!.query('DELETE FROM media WHERE id = ?').run(id)
 
-  const stillReferenced = sql!.get`
-    SELECT 1 FROM media WHERE original_hash = ${record.originalHash}
-  `
+  const stillReferenced = db!
+    .query('SELECT 1 FROM media WHERE original_hash = ?')
+    .get(record.originalHash)
 
   if (!stillReferenced) {
-    await unlink(path.join(ORIGINALS_DIR, record.originalHash)).catch(
-      () => {}
+    const original = Bun.file(
+      path.join(ORIGINALS_DIR, record.originalHash)
     )
+    if (await original.exists()) await original.delete()
   }
 
   await Promise.all(
     record.variants.map(async (variant) => {
-      const ref = sql!.get`
-        SELECT 1 FROM media_variants WHERE hash = ${variant.hash}
-      `
+      const ref = db!
+        .query('SELECT 1 FROM media_variants WHERE hash = ?')
+        .get(variant.hash)
 
       if (!ref) {
-        await unlink(
+        const file = Bun.file(
           path.join(VARIANTS_DIR, `${variant.hash}.${variant.format}`)
-        ).catch(() => {})
+        )
+        if (await file.exists()) await file.delete()
       }
     })
   )

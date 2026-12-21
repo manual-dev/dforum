@@ -1,16 +1,8 @@
 import { getContext } from './context.ts'
-import {
-  getMedia,
-  MAX_UPLOAD_BYTES,
-  ORIGINALS_DIR,
-  saveMedia,
-  VARIANTS_DIR
-} from './media.ts'
+import { getMedia, ORIGINALS_DIR, saveMedia } from './media.ts'
 
 import { StatusCodes } from 'http-status-codes'
 import path from 'node:path'
-
-const MAX_MULTIPART_BYTES = MAX_UPLOAD_BYTES * 10 + 65_536
 
 function textResponse(status: number, message: string): Response {
   return new Response(message, {
@@ -46,33 +38,10 @@ export async function uploadHandler(): Promise<Response> {
     )
   }
 
-  const contentLength = Number(request.headers.get('content-length'))
-
-  if (
-    Number.isFinite(contentLength) &&
-    contentLength > MAX_MULTIPART_BYTES
-  ) {
-    return textResponse(
-      StatusCodes.REQUEST_TOO_LONG,
-      'Upload is too large.'
-    )
-  }
-
   let form: FormData
 
   try {
-    const raw = await request.arrayBuffer()
-
-    if (raw.byteLength > MAX_MULTIPART_BYTES) {
-      return textResponse(
-        StatusCodes.REQUEST_TOO_LONG,
-        'Upload is too large.'
-      )
-    }
-
-    form = await new Response(raw, {
-      headers: { 'Content-Type': rawContentType }
-    }).formData()
+    form = await request.formData()
   } catch {
     return textResponse(
       StatusCodes.BAD_REQUEST,
@@ -116,61 +85,13 @@ export async function uploadHandler(): Promise<Response> {
     )
   }
 
-  return new Response(JSON.stringify({ items, rejected }), {
-    status: StatusCodes.CREATED,
-    headers: {
-      'Cache-Control': 'no-store',
-      'Content-Type': 'application/json; charset=utf-8'
+  return Response.json(
+    { items, rejected },
+    {
+      status: StatusCodes.CREATED,
+      headers: { 'Cache-Control': 'no-store' }
     }
-  })
-}
-
-export async function mediaHandler(): Promise<Response> {
-  const { params, request } = getContext()
-
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return new Response(null, {
-      status: StatusCodes.METHOD_NOT_ALLOWED,
-      headers: { Allow: 'GET, HEAD' }
-    })
-  }
-
-  const fileName = params.file ?? ''
-  const filePath = path.resolve(VARIANTS_DIR, fileName)
-
-  if (
-    !fileName ||
-    path.dirname(filePath) !== VARIANTS_DIR ||
-    !filePath.startsWith(`${VARIANTS_DIR}${path.sep}`)
-  ) {
-    return new Response(null, { status: StatusCodes.NOT_FOUND })
-  }
-
-  const file = Bun.file(filePath)
-
-  if (!(await file.exists())) {
-    return new Response(null, { status: StatusCodes.NOT_FOUND })
-  }
-
-  const etag = `W/"${file.size.toString(16)}-${Math.trunc(file.lastModified).toString(16)}"`
-  const headers: Record<string, string> = {
-    'Cache-Control': 'public, max-age=31536000, immutable',
-    'Content-Type': file.type || 'application/octet-stream',
-    'Content-Length': String(file.size),
-    'ETag': etag
-  }
-
-  if (request.headers.get('if-none-match') === etag) {
-    return new Response(null, {
-      status: StatusCodes.NOT_MODIFIED,
-      headers
-    })
-  }
-
-  return new Response(request.method === 'HEAD' ? null : file, {
-    status: StatusCodes.OK,
-    headers
-  })
+  )
 }
 
 export async function originalMediaHandler(): Promise<Response> {
@@ -204,7 +125,6 @@ export async function originalMediaHandler(): Promise<Response> {
     headers: {
       'Cache-Control': 'private, no-store',
       'Content-Type': record.mimeType,
-      'Content-Length': String(file.size),
       'Content-Disposition': `attachment; filename="original-${record.id}.${ext}"`
     }
   })

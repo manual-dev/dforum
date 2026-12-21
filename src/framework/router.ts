@@ -1,6 +1,5 @@
 import { actionHandler } from './action-handler.ts'
 import {
-  mediaHandler,
   originalMediaHandler,
   uploadHandler
 } from './media-handler.ts'
@@ -40,10 +39,6 @@ const routes: CompiledRoute[] = [
   {
     pattern: new URLPattern({ pathname: '/media/:id/original' }),
     definition: { handler: originalMediaHandler }
-  },
-  {
-    pattern: new URLPattern({ pathname: '/media/:file' }),
-    definition: { handler: mediaHandler }
   },
   ...viewRoutes.map(({ route, View }) => {
     const pathname = removeTrailingSlashes(route)

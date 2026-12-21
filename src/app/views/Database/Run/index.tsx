@@ -1,4 +1,4 @@
-import { sql } from '#database'
+import { db } from '#database'
 import { publish, subscribe } from '#live'
 
 import Button from '../Button/index.tsx'
@@ -6,18 +6,26 @@ import Button from '../Button/index.tsx'
 export const route = '/database/run'
 
 function getRows() {
-  return sql.all`
+  return db!
+    .query(
+      `
     SELECT id, message, created_at
     FROM database_examples
     ORDER BY id DESC
   `
+    )
+    .all() as { id: number; message: string; created_at: string }[]
 }
 
 function addRow({ data }) {
-  void sql.run`
+  db!
+    .query(
+      `
     INSERT INTO database_examples (message)
-    VALUES (${data.message})
+    VALUES (?)
   `
+    )
+    .run(data.message)
 
   publish('database')
 }
@@ -34,7 +42,7 @@ export default () => {
 
         <Button />
       </p>
-      <h1>sql.run and a form</h1>
+      <h1>bun sqlite with a form</h1>
       <p>the form inserts a row, then redirects back to this list.</p>
       <form action={addRow}>
         <label>
