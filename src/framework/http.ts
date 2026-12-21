@@ -44,19 +44,6 @@ export function getRoute(
   return matchRoute(activeRoutes, requestUrl)
 }
 
-function getRequestOrigin(request: Request): string | undefined {
-  const protocol = request.headers.get('x-forwarded-proto')
-  const host =
-    request.headers.get('x-forwarded-host') ??
-    request.headers.get('host')
-
-  if (host) {
-    return URL.parse(`${protocol ?? 'http'}://${host}`)?.origin
-  }
-
-  return URL.parse(request.url)?.origin
-}
-
 export async function handleRequest(
   request: Request
 ): Promise<Response> {
@@ -137,7 +124,10 @@ export function startHttpServer({
       '/_live': (request, bunServer) => {
         const origin = request.headers.get('origin')
 
-        if (!origin || origin !== getRequestOrigin(request)) {
+        if (
+          !origin ||
+          URL.parse(origin)?.host !== request.headers.get('host')
+        ) {
           return new Response('Forbidden', {
             status: StatusCodes.FORBIDDEN
           })

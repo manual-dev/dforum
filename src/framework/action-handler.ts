@@ -3,42 +3,11 @@ import { getApiFunction } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
-function getRequestOrigin(request: Request): string | undefined {
-  const protocol = request.headers.get('x-forwarded-proto')
-  const host =
-    request.headers.get('x-forwarded-host') ??
-    request.headers.get('host')
-
-  if (host) {
-    return URL.parse(`${protocol ?? 'http'}://${host}`)?.origin
-  }
-
-  return URL.parse(request.url)?.origin
-}
-
-function isSameOriginPost(request: Request): boolean {
-  const expectedOrigin = getRequestOrigin(request)
-  const origin = request.headers.get('origin')
-
-  if (origin) {
-    return Boolean(expectedOrigin) && origin === expectedOrigin
-  }
-
-  const fetchSite = request.headers.get('sec-fetch-site')
-
-  if (fetchSite) {
-    return fetchSite === 'same-origin' || fetchSite === 'none'
-  }
-
-  return true
-}
-
 function getSafeRedirectLocation(request: Request): string {
   const referer = request.headers.get('referer')
   const url = referer ? URL.parse(referer) : undefined
-  const expectedOrigin = getRequestOrigin(request)
 
-  if (!url || (expectedOrigin && url.origin !== expectedOrigin)) {
+  if (!url || url.host !== request.headers.get('host')) {
     return '/'
   }
 
@@ -96,22 +65,22 @@ export async function actionHandler(): Promise<Response> {
     )
   }
 
-  if (!isSameOriginPost(request)) {
-    return textResponse(
-      StatusCodes.FORBIDDEN,
-      'Cross-site POST rejected.'
-    )
-  }
-
   const form = await readForm(request)
 
   if (form instanceof Response) {
     return form
   }
 
+  const csrfToken = form.get('_dforum_csrf')
+
+  if (typeof csrfToken !== 'string' || !Bun.CSRF.verify(csrfToken)) {
+    return textResponse(StatusCodes.FORBIDDEN, 'Invalid form token.')
+  }
+
   const hasClientScript = form.has('_dforum_client')
 
   form.delete('_dforum_client')
+  form.delete('_dforum_csrf')
 
   const result = await apiFunction({ data: form.toJSON() })
 

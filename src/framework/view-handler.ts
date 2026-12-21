@@ -48,6 +48,7 @@ export function viewHandler(): Response {
 
   headers.set('Vary', 'App-Navigation, Cookie')
   headers.set('Content-Type', 'text/html; charset=utf-8')
+  headers.set('Content-Security-Policy', "frame-ancestors 'self'")
 
   return new Response(html, {
     status: context.statusCode || StatusCodes.OK,

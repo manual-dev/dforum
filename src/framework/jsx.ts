@@ -45,15 +45,6 @@ function getApiHref(
   return `/api?fn=${id}`
 }
 
-function escapeHTML(value: unknown): string {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-}
-
 function renderChildren(children: unknown): string {
   if (Array.isArray(children)) {
     return children.map(renderChildren).join('')
@@ -67,7 +58,7 @@ function renderChildren(children: unknown): string {
     return (children as Record<symbol, string>)[html]
   }
 
-  return escapeHTML(children)
+  return Bun.escapeHTML(String(children))
 }
 
 export interface FragmentProps {
@@ -151,18 +142,18 @@ export function jsx(
           )
         }
 
-        return ` action="${escapeHTML(getApiHref(getContext().apiScope, value as ActionFunction))}"`
+        return ` action="${Bun.escapeHTML(getApiHref(getContext().apiScope, value as ActionFunction))}"`
       }
 
       return value === true
         ? ` ${name}`
-        : ` ${name}="${escapeHTML(value)}"`
+        : ` ${name}="${Bun.escapeHTML(String(value))}"`
     })
     .join('')
 
   const openingTag = `<${type}${attributes}>`
   const actionMarker = actionForm
-    ? '<input type="hidden" name="_dforum_client" value="1" disabled>'
+    ? `<input type="hidden" name="_dforum_client" value="1" disabled><input type="hidden" name="_dforum_csrf" value="${Bun.CSRF.generate()}">`
     : ''
 
   return {
