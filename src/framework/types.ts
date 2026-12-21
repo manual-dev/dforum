@@ -77,31 +77,9 @@ export interface RequestContext
   preloadAssets?: Map<string, StaticAsset>
 }
 
-export interface BuildManifest {
-  clientScript: string
-  staticDir: string
-  views: Record<string, ViewMetadata>
-}
-
 export interface ClientBuildResult {
   staticDir: string
   clientScript: string
-  views: Record<string, ViewMetadata>
-  manifestPath: string
-}
-
-export interface StaticFileEntry {
-  content: Uint8Array
-  etag: string
-  zstdContent: Uint8Array | null
-  zstdEtag: string | null
-  mimeType: string
-  mapHeader: string | null
-}
-
-export interface StaticHandler {
-  (request: Request, targetPath: string): Response | null
-  clear(): void
 }
 
 export interface LiveConnection {
@@ -135,13 +113,11 @@ export interface CreateRoutesOptions {
   NotFound?: ViewComponent
   viewHandler: () => Response
   clientScript?: string
-  viewManifests?: Record<string, ViewMetadata>
 }
 
 export interface HttpServerOptions {
   staticDir?: string
   clientScript?: string
-  viewManifests?: Record<string, ViewMetadata>
   appRoutes?: Record<string, ViewComponent>
   Document?: DocumentComponent
   NotFound?: ViewComponent

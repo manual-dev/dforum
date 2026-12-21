@@ -2,7 +2,6 @@ import { closeDatabase, openDatabase } from './database.ts'
 import { getLanguage } from './i18n.ts'
 import { createLiveConnection, publish } from './live.ts'
 import { createRoutes, matchRoute } from './router.ts'
-import { createStaticHandler } from './static-handler.ts'
 import { viewHandler } from './view-handler.ts'
 
 import { StatusCodes } from 'http-status-codes'
@@ -14,8 +13,6 @@ import type {
   HttpServerOptions,
   MatchedRoute,
   RequestContext,
-  StaticHandler,
-  ViewMetadata,
   WebSocketData
 } from './types.ts'
 import type { Server } from 'bun'
@@ -36,7 +33,6 @@ export function getContext(): RequestContext {
   return context
 }
 
-let serveStaticFile: StaticHandler | undefined
 let activeRoutes: CompiledRoute[] = createRoutes({
   viewHandler,
   clientScript: ''
@@ -66,18 +62,6 @@ export async function handleRequest(
 ): Promise<Response> {
   try {
     const url = new URL(request.url)
-
-    if (serveStaticFile && url.pathname.startsWith('/static/')) {
-      const staticResponse = serveStaticFile(
-        request,
-        url.pathname.slice('/static'.length)
-      )
-
-      return (
-        staticResponse ??
-        new Response(null, { status: StatusCodes.NOT_FOUND })
-      )
-    }
 
     const route = getRoute(`${url.pathname}${url.search}`)
     const language = getLanguage(request.headers.get('cookie') ?? '')
@@ -110,10 +94,6 @@ export async function handleRequest(
   }
 }
 
-export function clearStaticCache(): void {
-  serveStaticFile?.clear()
-}
-
 export function setRoutes(nextRoutes: CompiledRoute[]): void {
   activeRoutes = nextRoutes
 }
@@ -122,51 +102,39 @@ export function buildActiveRoutes({
   appRoutes,
   Document,
   NotFound,
-  clientScript = '',
-  viewManifests = {}
-}: AppBundle & {
-  clientScript?: string
-  viewManifests?: Record<string, ViewMetadata>
-}): CompiledRoute[] {
+  clientScript = ''
+}: AppBundle & { clientScript?: string }): CompiledRoute[] {
   return createRoutes({
     appRoutes,
     Document,
     NotFound,
     viewHandler,
-    clientScript,
-    viewManifests
+    clientScript
   })
 }
 
 export function startHttpServer({
   staticDir,
   clientScript = '',
-  viewManifests = {},
   appRoutes = {},
   Document,
   NotFound,
   port = 3030,
   host = '127.0.0.1'
 }: HttpServerOptions = {}): Server<WebSocketData> {
-  serveStaticFile = staticDir
-    ? createStaticHandler(staticDir)
-    : undefined
-
   activeRoutes = buildActiveRoutes({
     appRoutes,
     Document,
     NotFound,
-    clientScript,
-    viewManifests
+    clientScript
   })
 
   const server = Bun.serve<WebSocketData>({
     hostname: host,
     port,
-    async fetch(request, bunServer) {
-      const url = new URL(request.url)
-
-      if (url.pathname === '/_live') {
+    routes: {
+      ...(staticDir ? { '/static/*': { dir: staticDir } } : {}),
+      '/_live': (request, bunServer) => {
         const origin = request.headers.get('origin')
 
         if (!origin || origin !== getRequestOrigin(request)) {
@@ -185,16 +153,17 @@ export function startHttpServer({
           status: StatusCodes.BAD_REQUEST
         })
       }
-
-      return handleRequest(request)
     },
+    fetch: handleRequest,
     websocket: {
       maxPayloadLength: 8192,
       open(webSocket) {
-        webSocket.data.connection = createLiveConnection(
+        const connectionSocket = webSocket
+
+        connectionSocket.data.connection = createLiveConnection(
           (message) => {
-            if (webSocket.readyState === 1) {
-              webSocket.send(message)
+            if (connectionSocket.readyState === 1) {
+              connectionSocket.send(message)
             }
           }
         )

@@ -49,31 +49,23 @@ export function formatPreloadLinks(
 function buildViewManifest(
   View: ViewComponent,
   Document: DocumentComponent | undefined,
-  clientScript: string,
-  meta?: {
-    stylesheet?: string
-    browserScript?: string
-    assets?: StaticAsset[]
-  },
-  docMeta?: { stylesheet?: string; assets?: StaticAsset[] }
+  clientScript: string
 ): ViewManifest {
-  const rootStylesheet = docMeta?.stylesheet ?? Document?.stylesheet
-  const viewBrowserScript = meta?.browserScript ?? View.browserScript
-  const viewStylesheet = meta?.stylesheet ?? View.stylesheet
+  const rootStylesheet = Document?.stylesheet
   const baseScripts = [
     ...(clientScript ? [clientScript] : []),
-    ...(viewBrowserScript ? [viewBrowserScript] : [])
+    ...(View.browserScript ? [View.browserScript] : [])
   ]
-  const baseStylesheets = viewStylesheet ? [viewStylesheet] : []
+  const baseStylesheets = View.stylesheet ? [View.stylesheet] : []
   const documentAssets = new Map<string, StaticAsset>()
 
-  for (const asset of docMeta?.assets ?? Document?.assets ?? []) {
+  for (const asset of Document?.assets ?? []) {
     documentAssets.set(asset.href, asset)
   }
 
   const viewAssets = new Map<string, StaticAsset>()
 
-  for (const asset of meta?.assets ?? View.assets ?? []) {
+  for (const asset of View.assets ?? []) {
     viewAssets.set(asset.href, asset)
   }
 
@@ -102,16 +94,8 @@ export function createRoutes({
   Document,
   NotFound,
   viewHandler,
-  clientScript = '',
-  viewManifests = {}
+  clientScript = ''
 }: CreateRoutesOptions): CompiledRoute[] {
-  const docMeta = viewManifests['@Root']
-  const manifestsByKey = new Map<string, (typeof viewManifests)[string]>()
-
-  for (const [key, value] of Object.entries(viewManifests)) {
-    manifestsByKey.set(key.toLowerCase(), value)
-  }
-
   const definitions: Record<string, RouteDefinition> = {
     '/api?fn=:fn': { handler: actionHandler },
     '/api': { handler: actionHandler },
@@ -120,12 +104,10 @@ export function createRoutes({
     '/media/:file': { handler: mediaHandler },
     ...Object.fromEntries(
       Object.entries(appRoutes).map(([pathname, View]) => {
-        const rawScope =
-          View.apiScope || pathname.replace(/^\/+/u, '') || 'Home'
-        const meta =
-          viewManifests[rawScope] ??
-          manifestsByKey.get(rawScope.toLowerCase())
-        const apiScope = meta?.apiScope ?? rawScope
+        const routeScope = pathname.startsWith('/')
+          ? pathname.slice(1)
+          : pathname
+        const apiScope = View.apiScope || routeScope || 'Home'
 
         return [
           pathname,
@@ -134,13 +116,7 @@ export function createRoutes({
             View,
             Document,
             apiScope,
-            manifest: buildViewManifest(
-              View,
-              Document,
-              clientScript,
-              meta,
-              docMeta
-            )
+            manifest: buildViewManifest(View, Document, clientScript)
           }
         ]
       })
@@ -155,9 +131,7 @@ export function createRoutes({
             manifest: buildViewManifest(
               NotFound,
               Document,
-              clientScript,
-              viewManifests['NotFound'],
-              docMeta
+              clientScript
             )
           }
         }

@@ -1,9 +1,9 @@
 import path from 'node:path'
 
 import type {
-  BuildManifest,
   ClientBuildResult,
   StaticAsset,
+  ViewComponent,
   ViewMetadata
 } from './types.ts'
 
@@ -16,39 +16,13 @@ const cacheDirectory = path.join(
 )
 
 const defaultStaticDir = path.join(cacheDirectory, 'static')
-const COMPRESSIBLE_EXTENSIONS = new Set([
-  '.js',
-  '.css',
-  '.svg',
-  '.map'
-])
-
-function scanViewDirectories(directory: string): string[] {
-  return Array.from(
-    new Bun.Glob('**/index.tsx').scanSync({
-      cwd: directory,
-      absolute: true
-    }),
-    (file) => path.dirname(file)
-  )
-}
-
-async function compressArtifact(
-  artifact: Bun.BuildArtifact
-): Promise<void> {
-  if (!COMPRESSIBLE_EXTENSIONS.has(path.extname(artifact.path))) {
-    return
-  }
-
-  await Bun.write(
-    `${artifact.path}.zst`,
-    Bun.zstdCompressSync(await artifact.arrayBuffer(), { level: 19 })
-  )
-}
+const viewModules = import.meta.glob<ViewComponent>(
+  '../app/views/**/index.tsx',
+  { eager: true, import: 'default' }
+)
 
 async function buildViewAssets(
   staticDir: string,
-  clientScript: string,
   viewDirectory: string
 ): Promise<ViewMetadata> {
   const apiScope = path
@@ -57,23 +31,23 @@ async function buildViewAssets(
     .join('/')
 
   const browserFile = path.join(viewDirectory, 'browser.ts')
-  const hasBrowser = await Bun.file(browserFile).exists()
   const stylesheetFile = path.join(viewDirectory, 'style.css')
-  const hasStylesheet = await Bun.file(stylesheetFile).exists()
+  const entrypoints: string[] = []
 
-  if (!hasBrowser && !hasStylesheet) {
+  if (await Bun.file(browserFile).exists()) {
+    entrypoints.push(browserFile)
+  }
+
+  if (await Bun.file(stylesheetFile).exists()) {
+    entrypoints.push(stylesheetFile)
+  }
+
+  if (!entrypoints.length) {
     return { apiScope }
   }
 
-  const virtualEntry = path.join(viewDirectory, '__view-entry.ts')
-  const contents = [
-    ...(hasBrowser ? [`import ${JSON.stringify(browserFile)}`] : []),
-    ...(hasStylesheet ? [`import './style.css'`] : [])
-  ].join('\n')
-
   const result = await Bun.build({
-    entrypoints: [virtualEntry],
-    files: { [virtualEntry]: contents },
+    entrypoints,
     target: 'browser',
     format: 'esm',
     minify: true,
@@ -81,7 +55,6 @@ async function buildViewAssets(
     splitting: false,
     publicPath: '/static',
     naming: { entry: '[hash].[ext]', asset: '[hash].[ext]' },
-    external: [clientScript],
     outdir: staticDir
   })
 
@@ -97,14 +70,10 @@ async function buildViewAssets(
   const assets: StaticAsset[] = []
 
   for (const artifact of result.outputs) {
-    await compressArtifact(artifact)
-
     const href = `/static/${path.basename(artifact.path)}`
 
     if (artifact.kind === 'entry-point' && href.endsWith('.js')) {
-      if (hasBrowser) {
-        browserScript = href
-      }
+      browserScript = href
     } else if (href.endsWith('.css')) {
       stylesheet = href
     } else if (artifact.type.startsWith('image/')) {
@@ -148,8 +117,6 @@ export async function buildBrowserAssets(
   let clientScript = ''
 
   for (const artifact of clientResult.outputs) {
-    await compressArtifact(artifact)
-
     const href = `/static/${path.basename(artifact.path)}`
 
     if (artifact.kind === 'entry-point' && href.endsWith('.js')) {
@@ -157,25 +124,15 @@ export async function buildBrowserAssets(
     }
   }
 
-  const views: Record<string, ViewMetadata> = {}
-
-  for (const viewDir of scanViewDirectories(viewsDirectory)) {
-    const metadata = await buildViewAssets(
-      staticDir,
-      clientScript,
-      viewDir
+  for (const [file, View] of Object.entries(viewModules)) {
+    const viewDir = path.dirname(
+      path.resolve(frameworkDirectory, file)
     )
 
-    views[metadata.apiScope!] = metadata
+    const metadata = await buildViewAssets(staticDir, viewDir)
+
+    Object.assign(View, metadata)
   }
 
-  const manifest: BuildManifest = { clientScript, staticDir, views }
-  const manifestPath = path.join(
-    path.dirname(staticDir),
-    'manifest.json'
-  )
-
-  await Bun.write(manifestPath, JSON.stringify(manifest, null, 2))
-
-  return { staticDir, clientScript, views, manifestPath }
+  return { staticDir, clientScript }
 }

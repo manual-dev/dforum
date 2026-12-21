@@ -23,7 +23,7 @@ test('home page loads assets and dispatches browser events', async ({
     'text/javascript'
   )
 
-  expect(script.headers()['cache-control']).toContain('immutable')
+  expect(script.headers()['etag']).toBeTruthy()
 
   await page.getByRole('button', { name: 'Party!' }).click()
   await expect(page.locator('html')).toHaveAttribute(
@@ -52,9 +52,7 @@ test('home page loads assets and dispatches browser events', async ({
     const stylesheet = await page.request.get(href)
 
     expect(stylesheet.status()).toBe(200)
-    expect(stylesheet.headers()['cache-control']).toContain(
-      'immutable'
-    )
+    expect(stylesheet.headers()['etag']).toBeTruthy()
   }
 
   const contents = await Promise.all(

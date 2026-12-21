@@ -4,8 +4,6 @@ import { renderToString } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
-const zstdPattern = /\bzstd\b/iu
-
 export function viewHandler(): Response {
   const context = getContext()
   const { request, View, Document, manifest, headers } = context
@@ -48,21 +46,10 @@ export function viewHandler(): Response {
     })
   )
 
-  const useZstd = zstdPattern.test(
-    request.headers.get('accept-encoding') ?? ''
-  )
-  const raw = new TextEncoder().encode(html)
-  const body = useZstd ? Bun.zstdCompressSync(raw, { level: 3 }) : raw
-
-  headers.set('Vary', 'App-Navigation, Cookie, Accept-Encoding')
+  headers.set('Vary', 'App-Navigation, Cookie')
   headers.set('Content-Type', 'text/html; charset=utf-8')
-  headers.set('Content-Length', String(body.byteLength))
 
-  if (useZstd) {
-    headers.set('Content-Encoding', 'zstd')
-  }
-
-  return new Response(body as BodyInit, {
+  return new Response(html, {
     status: context.statusCode || StatusCodes.OK,
     headers
   })
