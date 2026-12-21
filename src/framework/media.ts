@@ -1,9 +1,7 @@
 import { db, sql } from '#database'
 
-import { hash } from 'node:crypto'
-import { mkdir, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, unlink } from 'node:fs/promises'
 import path from 'node:path'
-import sharp from 'sharp'
 
 export const MEDIA_DIR = path.resolve('data/media')
 export const ORIGINALS_DIR = path.join(MEDIA_DIR, 'originals')
@@ -16,8 +14,7 @@ const RESPONSIVE_WIDTHS = [128, 256, 480, 768, 1280, 1920]
 const ALLOWED_FORMATS = new Set([
   'image/jpeg',
   'image/png',
-  'image/webp',
-  'image/avif'
+  'image/webp'
 ])
 
 export interface MediaVariantRecord {
@@ -46,7 +43,7 @@ export interface MediaRecord {
 }
 
 interface PreparedVariant {
-  data: Buffer
+  data: Uint8Array
   hash: string
   mimeType: string
   format: string
@@ -66,6 +63,10 @@ export interface SaveMediaOptions {
   ownerId?: number
 }
 
+function sha256Hex(data: Uint8Array): string {
+  return new Bun.CryptoHasher('sha256').update(data).digest('hex')
+}
+
 async function ensureDirectories(): Promise<void> {
   await Promise.all([
     mkdir(ORIGINALS_DIR, { recursive: true }),
@@ -73,72 +74,67 @@ async function ensureDirectories(): Promise<void> {
   ])
 }
 
-async function writeContentAddressed(
+async function writeIfMissing(
   filePath: string,
-  data: Buffer
+  data: Uint8Array
 ): Promise<void> {
-  try {
-    await writeFile(filePath, data, { flag: 'wx' })
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
-      throw error
-    }
+  if (!(await Bun.file(filePath).exists())) {
+    await Bun.write(filePath, data)
   }
 }
 
-async function prepareImage(data: Buffer): Promise<PreparedImage | undefined> {
-  const image = sharp(data, { limitInputPixels: MAX_INPUT_PIXELS })
-  const metadata = await image.metadata().catch(() => undefined)
-  const mimeType = metadata?.mediaType
+async function prepareImage(
+  data: Uint8Array
+): Promise<PreparedImage | undefined> {
+  let metadata: { width: number; height: number; format: string }
 
-  if (
-    !metadata ||
-    !mimeType ||
-    !ALLOWED_FORMATS.has(mimeType) ||
-    (metadata.pages ?? 1) !== 1
-  ) {
+  try {
+    metadata = await new Bun.Image(data, {
+      maxPixels: MAX_INPUT_PIXELS
+    }).metadata()
+  } catch {
     return undefined
   }
 
-  const pixels = await image
-    .autoOrient()
-    .resize({
-      width: MAX_EDGE,
-      height: MAX_EDGE,
-      fit: 'inside',
-      withoutEnlargement: true
-    })
-    .raw()
-    .toBuffer({ resolveWithObject: true })
+  const mimeType =
+    metadata.format === 'jpg'
+      ? 'image/jpeg'
+      : `image/${metadata.format}`
 
-  const widths = RESPONSIVE_WIDTHS.filter(
-    (width) => width < pixels.info.width
-  )
+  if (!ALLOWED_FORMATS.has(mimeType)) {
+    return undefined
+  }
 
-  widths.push(pixels.info.width)
+  const clampedWidth = Math.min(metadata.width, MAX_EDGE)
+  const widths = RESPONSIVE_WIDTHS.filter((w) => w < clampedWidth)
+
+  widths.push(clampedWidth)
 
   const variants = await Promise.all(
     widths.map(async (width): Promise<PreparedVariant> => {
-      const output = await sharp(pixels.data, { raw: pixels.info })
-        .resize({ width })
-        .avif({ quality: 55, effort: 2 })
-        .toBuffer({ resolveWithObject: true })
+      const encoded = await new Bun.Image(data, {
+        maxPixels: MAX_INPUT_PIXELS
+      })
+        .resize(width)
+        .webp({ quality: 80 })
+        .bytes()
+      const info = await new Bun.Image(encoded).metadata()
 
       return {
-        data: output.data,
-        hash: hash('sha256', output.data),
-        mimeType: 'image/avif',
-        format: 'avif',
-        width: output.info.width,
-        height: output.info.height
+        data: encoded,
+        hash: sha256Hex(encoded),
+        mimeType: 'image/webp',
+        format: 'webp',
+        width: info.width,
+        height: info.height
       }
     })
   )
 
   return {
     mimeType,
-    width: metadata.autoOrient.width,
-    height: metadata.autoOrient.height,
+    width: metadata.width,
+    height: metadata.height,
     variants
   }
 }
@@ -213,8 +209,8 @@ export async function saveMedia({
     return undefined
   }
 
-  const data = Buffer.from(await file.arrayBuffer())
-  const digest = hash('sha256', data)
+  const data = new Uint8Array(await file.arrayBuffer())
+  const digest = sha256Hex(data)
   const existing = sql!.get`
     SELECT id FROM media WHERE owner_id = ${ownerId} AND original_hash = ${digest}
   ` as { id: number } | undefined
@@ -231,9 +227,9 @@ export async function saveMedia({
 
   await ensureDirectories()
   await Promise.all([
-    writeContentAddressed(path.join(ORIGINALS_DIR, digest), data),
+    writeIfMissing(path.join(ORIGINALS_DIR, digest), data),
     ...prepared.variants.map((variant) =>
-      writeContentAddressed(
+      writeIfMissing(
         path.join(VARIANTS_DIR, `${variant.hash}.${variant.format}`),
         variant.data
       )
@@ -247,7 +243,7 @@ export async function saveMedia({
   try {
     const inserted = sql!.get`
       INSERT INTO media (owner_id, filename, mime_type, original_hash, size, width, height)
-      VALUES (${ownerId}, ${filename}, ${prepared.mimeType}, ${digest}, ${data.length}, ${prepared.width}, ${prepared.height})
+      VALUES (${ownerId}, ${filename}, ${prepared.mimeType}, ${digest}, ${data.byteLength}, ${prepared.width}, ${prepared.height})
       ON CONFLICT(owner_id, original_hash) DO NOTHING
       RETURNING id
     ` as { id: number } | undefined
@@ -256,7 +252,7 @@ export async function saveMedia({
       for (const variant of prepared.variants) {
         void sql!.run`
           INSERT INTO media_variants (media_id, hash, mime_type, format, size, width, height)
-          VALUES (${inserted.id}, ${variant.hash}, ${variant.mimeType}, ${variant.format}, ${variant.data.length}, ${variant.width}, ${variant.height})
+          VALUES (${inserted.id}, ${variant.hash}, ${variant.mimeType}, ${variant.format}, ${variant.data.byteLength}, ${variant.width}, ${variant.height})
           ON CONFLICT(hash) DO NOTHING
         `
       }

@@ -1,3 +1,7 @@
 .title {
   color: inherit;
 }
+
+body {
+  background-color: rgba(220, 85, 36, 0.647);
+}

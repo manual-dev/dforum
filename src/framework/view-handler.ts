@@ -1,75 +1,41 @@
 import { getContext } from './http.ts'
 import { locales } from './i18n.ts'
 import { renderToString } from './jsx.ts'
-import { formatPreloadLinks } from './router.ts'
 
 import { StatusCodes } from 'http-status-codes'
-import {
-  constants as zlibConstants,
-  zstdCompressSync
-} from 'node:zlib'
 
 const zstdPattern = /\bzstd\b/iu
-const dynamicZstdOptions = {
-  params: { [zlibConstants.ZSTD_c_compressionLevel]: 3 }
-}
 
-export function viewHandler(): void {
+export function viewHandler(): Response {
   const context = getContext()
-  const { request, response, View, Document, manifest } = context
+  const { request, View, Document, manifest, headers } = context
 
   if (!View || !Document || !manifest) {
     throw new Error('Route is missing view metadata.')
   }
 
   if (request.method !== 'GET') {
-    response.writeHead(StatusCodes.METHOD_NOT_ALLOWED, {
-      'Allow': 'GET',
-      'Content-Type': 'text/plain; charset=utf-8'
+    return new Response('Method not allowed', {
+      status: StatusCodes.METHOD_NOT_ALLOWED,
+      headers: {
+        'Allow': 'GET',
+        'Content-Type': 'text/plain; charset=utf-8'
+      }
     })
-
-    response.end('Method not allowed')
-
-    return
   }
 
-  const appNavigation = request.headers['app-navigation'] === '1'
+  const appNavigation = request.headers.get('app-navigation') === '1'
   const initialAssets = appNavigation
     ? manifest.viewAssets
     : manifest.fullAssets
 
   context.subscriptions = new Set()
-  context.apiScope = View.apiScope
+  context.apiScope = context.apiScope || View.apiScope || 'app'
   context.browserScripts = new Set(manifest.baseScripts)
   context.pageStylesheets = new Set(manifest.baseStylesheets)
   context.preloadAssets = new Map(initialAssets)
 
   const page = View()
-
-  if (!appNavigation) {
-    const hasDynamicAssets =
-      context.pageStylesheets.size !==
-        manifest.baseStylesheets.length ||
-      context.browserScripts.size !== manifest.baseScripts.length ||
-      context.preloadAssets.size !== manifest.fullAssets.size
-    const preloads = hasDynamicAssets
-      ? formatPreloadLinks(
-          new Set([
-            ...(manifest.rootStylesheet
-              ? [manifest.rootStylesheet]
-              : []),
-            ...context.pageStylesheets
-          ]),
-          context.preloadAssets,
-          context.browserScripts
-        )
-      : manifest.fullPreloads
-
-    if (preloads.length) {
-      response.writeEarlyHints({ link: preloads })
-    }
-  }
-
   const html = renderToString(
     Document({
       children: page,
@@ -83,23 +49,21 @@ export function viewHandler(): void {
   )
 
   const useZstd = zstdPattern.test(
-    request.headers['accept-encoding'] ?? ''
+    request.headers.get('accept-encoding') ?? ''
   )
+  const raw = new TextEncoder().encode(html)
+  const body = useZstd ? Bun.zstdCompressSync(raw, { level: 3 }) : raw
 
-  const body = useZstd
-    ? zstdCompressSync(html, dynamicZstdOptions)
-    : Buffer.from(html)
+  headers.set('Vary', 'App-Navigation, Cookie, Accept-Encoding')
+  headers.set('Content-Type', 'text/html; charset=utf-8')
+  headers.set('Content-Length', String(body.byteLength))
 
-  response.setHeader(
-    'Vary',
-    'App-Navigation, Cookie, Accept-Encoding'
-  )
+  if (useZstd) {
+    headers.set('Content-Encoding', 'zstd')
+  }
 
-  response.writeHead(response.statusCode || StatusCodes.OK, {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Content-Length': body.length,
-    ...(useZstd ? { 'Content-Encoding': 'zstd' } : {})
+  return new Response(body as BodyInit, {
+    status: context.statusCode || StatusCodes.OK,
+    headers
   })
-
-  response.end(body)
 }

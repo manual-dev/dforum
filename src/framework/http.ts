@@ -7,8 +7,6 @@ import { viewHandler } from './view-handler.ts'
 
 import { StatusCodes } from 'http-status-codes'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { createServer } from 'node:http'
-import { WebSocket, WebSocketServer } from 'ws'
 
 import type {
   AppBundle,
@@ -16,13 +14,11 @@ import type {
   HttpServerOptions,
   MatchedRoute,
   RequestContext,
-  StaticHandler
+  StaticHandler,
+  ViewMetadata,
+  WebSocketData
 } from './types.ts'
-import type {
-  IncomingMessage,
-  Server,
-  ServerResponse
-} from 'node:http'
+import type { Server } from 'bun'
 
 export { closeDatabase, openDatabase, publish }
 
@@ -52,102 +48,66 @@ export function getRoute(
   return matchRoute(activeRoutes, requestUrl)
 }
 
+function getRequestOrigin(request: Request): string | undefined {
+  const protocol = request.headers.get('x-forwarded-proto')
+  const host =
+    request.headers.get('x-forwarded-host') ??
+    request.headers.get('host')
+
+  if (host) {
+    return URL.parse(`${protocol ?? 'http'}://${host}`)?.origin
+  }
+
+  return URL.parse(request.url)?.origin
+}
+
 export async function handleRequest(
-  request: IncomingMessage,
-  response: ServerResponse
-): Promise<void> {
+  request: Request
+): Promise<Response> {
   try {
-    if (serveStaticFile && request.url?.startsWith('/static/')) {
-      serveStaticFile(
+    const url = new URL(request.url)
+
+    if (serveStaticFile && url.pathname.startsWith('/static/')) {
+      const staticResponse = serveStaticFile(
         request,
-        response,
-        () => {
-          response.writeHead(StatusCodes.NOT_FOUND).end()
-        },
-        request.url.slice('/static'.length)
+        url.pathname.slice('/static'.length)
       )
 
-      return
+      return (
+        staticResponse ??
+        new Response(null, { status: StatusCodes.NOT_FOUND })
+      )
     }
 
-    const route = getRoute(request.url ?? '/')
-    const language = getLanguage(request.headers.cookie)
+    const route = getRoute(`${url.pathname}${url.search}`)
+    const language = getLanguage(request.headers.get('cookie') ?? '')
 
     if (!route) {
       throw new Error(`No request handler for ${request.url}`)
     }
 
-    response.setHeader('Content-Language', language.locale)
-
-    await requests.run(
-      { request, response, ...language, ...route },
-      () => route.handler()
-    )
-  } catch {
-    response.writeHead(StatusCodes.INTERNAL_SERVER_ERROR, {
-      'Content-Type': 'text/plain; charset=utf-8'
+    const headers = new Headers({
+      'Content-Language': language.locale
     })
-
-    response.end('Internal server error')
-  }
-}
-
-function getRequestOrigin(
-  request: IncomingMessage
-): string | undefined {
-  const protocol = request.headers['x-forwarded-proto'] ?? 'http'
-  const host =
-    request.headers['x-forwarded-host'] ?? request.headers.host
-
-  if (!host) {
-    return undefined
-  }
-
-  return URL.parse(`${protocol}://${host}`)?.origin
-}
-
-function attachWebSockets(server: Server): void {
-  const sockets = new WebSocketServer({
-    noServer: true,
-    maxPayload: 8192
-  })
-
-  server.on('upgrade', (request, socket, head) => {
-    const origin = request.headers.origin
-
-    if (
-      request.url !== '/_live' ||
-      !origin ||
-      origin !== getRequestOrigin(request)
-    ) {
-      socket.destroy()
-
-      return
+    const context: RequestContext = {
+      request,
+      statusCode: 0,
+      headers,
+      ...language,
+      ...route
     }
 
-    sockets.handleUpgrade(request, socket, head, (webSocket) => {
-      const connection = createLiveConnection((message) => {
-        if (webSocket.readyState === WebSocket.OPEN) {
-          webSocket.send(message)
-        }
-      })
+    context.response = context
 
-      webSocket.on('message', (data, binary) => {
-        if (binary) {
-          webSocket.close(1003)
+    return await requests.run(context, () => route.handler())
+  } catch (error) {
+    console.error(error)
 
-          return
-        }
-
-        connection.update(data.toString())
-      })
-
-      webSocket.once('close', () => connection.close())
-      webSocket.on('error', (error) => process.emitWarning(error))
+    return new Response('Internal server error', {
+      status: StatusCodes.INTERNAL_SERVER_ERROR,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
     })
-  })
-
-  server.once('close', () => sockets.close())
+  }
 }
 
 export function clearStaticCache(): void {
@@ -162,26 +122,32 @@ export function buildActiveRoutes({
   appRoutes,
   Document,
   NotFound,
-  clientScript = ''
-}: AppBundle & { clientScript?: string }): CompiledRoute[] {
+  clientScript = '',
+  viewManifests = {}
+}: AppBundle & {
+  clientScript?: string
+  viewManifests?: Record<string, ViewMetadata>
+}): CompiledRoute[] {
   return createRoutes({
     appRoutes,
     Document,
     NotFound,
     viewHandler,
-    clientScript
+    clientScript,
+    viewManifests
   })
 }
 
 export function startHttpServer({
   staticDir,
   clientScript = '',
+  viewManifests = {},
   appRoutes = {},
   Document,
   NotFound,
   port = 3030,
   host = '127.0.0.1'
-}: HttpServerOptions = {}): Server {
+}: HttpServerOptions = {}): Server<WebSocketData> {
   serveStaticFile = staticDir
     ? createStaticHandler(staticDir)
     : undefined
@@ -190,18 +156,67 @@ export function startHttpServer({
     appRoutes,
     Document,
     NotFound,
-    clientScript
+    clientScript,
+    viewManifests
   })
 
-  const server = createServer(handleRequest)
+  const server = Bun.serve<WebSocketData>({
+    hostname: host,
+    port,
+    async fetch(request, bunServer) {
+      const url = new URL(request.url)
 
-  attachWebSockets(server)
+      if (url.pathname === '/_live') {
+        const origin = request.headers.get('origin')
 
-  server.listen(port, host, () => {
-    process.stdout.write(
-      `Node app is listening on http://${host}:${port}\n`
-    )
+        if (!origin || origin !== getRequestOrigin(request)) {
+          return new Response('Forbidden', {
+            status: StatusCodes.FORBIDDEN
+          })
+        }
+
+        const upgraded = bunServer.upgrade(request, { data: {} })
+
+        if (upgraded) {
+          return new Response(null)
+        }
+
+        return new Response('WebSocket upgrade failed', {
+          status: StatusCodes.BAD_REQUEST
+        })
+      }
+
+      return handleRequest(request)
+    },
+    websocket: {
+      maxPayloadLength: 8192,
+      open(webSocket) {
+        webSocket.data.connection = createLiveConnection(
+          (message) => {
+            if (webSocket.readyState === 1) {
+              webSocket.send(message)
+            }
+          }
+        )
+      },
+      message(webSocket, data) {
+        if (typeof data !== 'string') {
+          webSocket.close(1003)
+
+          return
+        }
+
+        webSocket.data.connection?.update(data)
+      },
+      close(webSocket) {
+        webSocket.data.connection?.close()
+      }
+    }
   })
+
+  process.stdout.write(
+    `Bun app is listening on http://${host}:${server.port}\n`
+  )
 
   return server
 }

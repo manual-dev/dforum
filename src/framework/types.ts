@@ -1,5 +1,5 @@
 import type { IntlShape } from '@formatjs/intl'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { ServerWebSocket } from 'bun'
 
 export interface StaticAsset {
   href: string
@@ -43,9 +43,10 @@ export interface ViewManifest {
 }
 
 export interface RouteDefinition {
-  handler: () => void | Promise<void>
+  handler: () => Response | Promise<Response>
   View?: ViewComponent
   Document?: DocumentComponent
+  apiScope?: string
   manifest?: ViewManifest
 }
 
@@ -65,8 +66,10 @@ export interface LanguageContext {
 
 export interface RequestContext
   extends MatchedRoute, LanguageContext {
-  request: IncomingMessage
-  response: ServerResponse
+  request: Request
+  response?: RequestContext
+  statusCode: number
+  headers: Headers
   subscriptions?: Set<string>
   apiScope?: string
   browserScripts?: Set<string>
@@ -74,27 +77,30 @@ export interface RequestContext
   preloadAssets?: Map<string, StaticAsset>
 }
 
+export interface BuildManifest {
+  clientScript: string
+  staticDir: string
+  views: Record<string, ViewMetadata>
+}
+
 export interface ClientBuildResult {
   staticDir: string
   clientScript: string
+  views: Record<string, ViewMetadata>
+  manifestPath: string
 }
 
 export interface StaticFileEntry {
-  content: Buffer
+  content: Uint8Array
   etag: string
-  zstdContent: Buffer | null
+  zstdContent: Uint8Array | null
   zstdEtag: string | null
   mimeType: string
   mapHeader: string | null
 }
 
 export interface StaticHandler {
-  (
-    request: IncomingMessage,
-    response: ServerResponse,
-    onNotFound: () => void,
-    targetUrl?: string
-  ): void
+  (request: Request, targetPath: string): Response | null
   clear(): void
 }
 
@@ -102,6 +108,12 @@ export interface LiveConnection {
   update(message: string): void
   close(): void
 }
+
+export interface WebSocketData {
+  connection?: LiveConnection
+}
+
+export type LiveSocket = ServerWebSocket<WebSocketData>
 
 export interface ActionContext {
   data: Record<string, FormDataEntryValue | FormDataEntryValue[]>
@@ -121,13 +133,15 @@ export interface CreateRoutesOptions {
   appRoutes?: Record<string, ViewComponent>
   Document?: DocumentComponent
   NotFound?: ViewComponent
-  viewHandler: () => void
+  viewHandler: () => Response
   clientScript?: string
+  viewManifests?: Record<string, ViewMetadata>
 }
 
 export interface HttpServerOptions {
   staticDir?: string
   clientScript?: string
+  viewManifests?: Record<string, ViewMetadata>
   appRoutes?: Record<string, ViewComponent>
   Document?: DocumentComponent
   NotFound?: ViewComponent

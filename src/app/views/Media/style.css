@@ -2,7 +2,10 @@
   max-inline-size: 62rem;
   margin-inline: auto;
   padding: 1.5rem 1.25rem 3rem;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
   line-height: 1.5;
   color: #141923;
 }

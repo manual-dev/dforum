@@ -1,460 +1,201 @@
-import { build, buildSync, context } from 'esbuild'
-import { lookup } from 'mime-types'
-import { createHash } from 'node:crypto'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync
-} from 'node:fs'
+import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import {
-  constants as zlibConstants,
-  zstdCompressSync
-} from 'node:zlib'
 
 import type {
+  BuildManifest,
   ClientBuildResult,
   StaticAsset,
   ViewMetadata
 } from './types.ts'
-import type {
-  BuildContext,
-  BuildOptions,
-  Loader,
-  Plugin
-} from 'esbuild'
 
-const frameworkDirectory = path.dirname(
-  fileURLToPath(import.meta.url)
-)
-
+const frameworkDirectory = import.meta.dir
 const rootDirectory = path.resolve(frameworkDirectory, '../..')
 const viewsDirectory = path.resolve(rootDirectory, 'src/app/views')
-const defaultStaticDir = path.join(
+const cacheDirectory = path.join(
   rootDirectory,
-  'node_modules/.cache/dforum/static'
+  'node_modules/.cache/dforum'
 )
-
-const ASSET_EXTENSIONS = [
-  '.avif',
-  '.gif',
-  '.ico',
-  '.jpeg',
-  '.jpg',
-  '.mp3',
-  '.mp4',
-  '.mov',
-  '.ogg',
-  '.otf',
-  '.pdf',
-  '.png',
-  '.svg',
-  '.ttf',
-  '.vtt',
-  '.wav',
-  '.webm',
-  '.webp',
-  '.wasm',
-  '.woff',
-  '.woff2',
-  '.xml'
-]
-
-const ASSET_EXTENSION_SET = new Set(ASSET_EXTENSIONS)
+const defaultStaticDir = path.join(cacheDirectory, 'static')
 const COMPRESSIBLE_EXTENSIONS = new Set([
   '.js',
   '.css',
   '.svg',
   '.map'
 ])
-const ASSET_LOADERS: Record<string, Loader> = Object.fromEntries(
-  ASSET_EXTENSIONS.map((ext) => [ext, 'file' as Loader])
-)
 
-const zstdOptions = {
-  params: { [zlibConstants.ZSTD_c_compressionLevel]: 19 }
-}
-
-const anyFilter = /.*/
-const indexViewFilter = /index\.tsx$/
-const hashImportFilter = /^#/
-
-const FRAMEWORK_IMPORT_MAP = new Map<string, string>([
-  ['#http', './http.ts'],
-  ['#i18n', './i18n.ts'],
-  ['#live', './live.ts'],
-  ['#jsx/jsx-runtime', './jsx.ts'],
-  ['#database', './database.ts'],
-  ['#media', './media.ts']
-])
-
-function compressFile(filePath: string): void {
-  if (!COMPRESSIBLE_EXTENSIONS.has(path.extname(filePath))) {
-    return
+function scanViewDirectories(directory: string): string[] {
+  if (!existsSync(directory)) {
+    return []
   }
 
-  const content = readFileSync(filePath)
+  const results: string[] = []
 
-  writeFileSync(
-    `${filePath}.zst`,
-    zstdCompressSync(content, zstdOptions)
-  )
-}
-
-function buildBrowserBundle(
-  staticDir: string,
-  options: BuildOptions
-): string[] {
-  const result = buildSync({
-    bundle: true,
-    format: 'esm',
-    platform: 'browser',
-    minify: true,
-    sourcemap: 'external',
-    publicPath: '/static',
-    assetNames: '[hash].[ext]',
-    outdir: staticDir,
-    write: true,
-    ...options
-  })
-
-  const outputs = result.metafile
-    ? Object.keys(result.metafile.outputs)
-    : []
-
-  for (const output of outputs) {
-    compressFile(output)
-  }
-
-  return outputs
-}
-
-function findViewEntry(
-  directory: string,
-  base: string
-): string | undefined {
-  for (const ext of ['.ts', '.js']) {
-    const file = path.resolve(directory, `${base}${ext}`)
-
-    if (existsSync(file)) {
-      return file
-    }
-  }
-
-  return undefined
-}
-
-function buildViewAssets(
-  staticDir: string,
-  clientScript: string,
-  directory: string
-): ViewMetadata & { assets: StaticAsset[] } {
-  const browserEntry = findViewEntry(directory, 'browser')
-  const stylesheetFile = path.resolve(directory, 'style.css')
-  const hasStylesheet = existsSync(stylesheetFile)
-
-  if (!browserEntry && !hasStylesheet) {
-    return {
-      browserScript: undefined,
-      stylesheet: undefined,
-      assets: []
-    }
-  }
-
-  const imports = [
-    ...(browserEntry
-      ? [`import ${JSON.stringify(browserEntry)}`]
-      : []),
-    ...(hasStylesheet ? [`import './style.css'`] : [])
-  ]
-  const outputs = buildBrowserBundle(staticDir, {
-    stdin: {
-      contents: imports.join('\n'),
-      resolveDir: directory,
-      sourcefile: 'view-entry.ts'
-    },
-    entryNames: '[hash]',
-    loader: { ...ASSET_LOADERS, '.css': 'css' },
-    external: [clientScript],
-    metafile: true
-  })
-
-  const browserOutput = browserEntry
-    ? outputs.find((file) => file.endsWith('.js'))
-    : undefined
-  const stylesheetOutput = outputs.find((file) =>
-    file.endsWith('.css')
-  )
-
-  const assets: StaticAsset[] = []
-
-  for (const file of outputs) {
-    const ext = path.extname(file)
-
-    if (!ASSET_EXTENSION_SET.has(ext)) {
+  for (const entry of readdirSync(directory, {
+    withFileTypes: true
+  })) {
+    if (!entry.isDirectory()) {
       continue
     }
 
-    const mimeType = lookup(ext) || ''
+    const fullPath = path.join(directory, entry.name)
 
-    if (mimeType.startsWith('image/')) {
-      assets.push({
-        href: `/static/${path.basename(file)}`,
-        as: 'image'
-      })
-    } else if (mimeType.startsWith('font/')) {
-      assets.push({
-        href: `/static/${path.basename(file)}`,
-        as: 'font'
-      })
+    if (existsSync(path.join(fullPath, 'index.tsx'))) {
+      results.push(fullPath)
     }
+
+    results.push(...scanViewDirectories(fullPath))
   }
 
-  return {
-    browserScript: browserOutput
-      ? `/static/${path.basename(browserOutput)}`
-      : undefined,
-    stylesheet: stylesheetOutput
-      ? `/static/${path.basename(stylesheetOutput)}`
-      : undefined,
-    assets
-  }
+  return results
 }
 
-export function createAssetsPlugin(
+async function writeArtifact(
   staticDir: string,
-  clientScript: string
-): Plugin {
-  return {
-    name: 'dforum-build',
-    setup(buildInstance) {
-      buildInstance.onResolve({ filter: anyFilter }, (args) => {
-        if (
-          args.namespace === 'file' &&
-          args.kind === 'import-statement' &&
-          ASSET_EXTENSION_SET.has(path.extname(args.path))
-        ) {
-          return {
-            path: path.resolve(args.resolveDir, args.path),
-            namespace: 'dforum-asset'
-          }
-        }
+  artifact: Bun.BuildArtifact
+): Promise<string> {
+  const bytes = new Uint8Array(await artifact.arrayBuffer())
+  const fileName = path.basename(artifact.path)
+  const outputPath = path.join(staticDir, fileName)
 
-        return undefined
-      })
+  await Bun.write(outputPath, bytes)
 
-      buildInstance.onLoad(
-        { filter: anyFilter, namespace: 'dforum-asset' },
-        (args) => {
-          const content = readFileSync(args.path)
-          const extension = path.extname(args.path)
-          const id = `${createHash('sha256').update(content).digest('hex').slice(0, 16)}${extension}`
-          const outputPath = path.join(staticDir, id)
+  if (COMPRESSIBLE_EXTENSIONS.has(path.extname(outputPath))) {
+    await Bun.write(
+      `${outputPath}.zst`,
+      Bun.zstdCompressSync(bytes, { level: 19 })
+    )
+  }
 
-          writeFileSync(outputPath, content)
-          compressFile(outputPath)
+  return `/static/${fileName}`
+}
 
-          return {
-            loader: 'js',
-            watchFiles: [args.path],
-            contents: `export default ${JSON.stringify(`/static/${id}`)}`
-          }
-        }
-      )
+async function buildViewAssets(
+  staticDir: string,
+  clientScript: string,
+  viewDirectory: string
+): Promise<ViewMetadata> {
+  const apiScope = path
+    .relative(viewsDirectory, viewDirectory)
+    .split(path.sep)
+    .join('/')
+  const browserFile = path.join(viewDirectory, 'browser.ts')
+  const hasBrowser = existsSync(browserFile)
+  const stylesheetFile = path.join(viewDirectory, 'style.css')
+  const hasStylesheet = existsSync(stylesheetFile)
 
-      buildInstance.onResolve({ filter: indexViewFilter }, (args) => {
-        if (args.namespace === 'dforum-view') {
-          return { path: args.path, namespace: 'file' }
-        }
+  if (!hasBrowser && !hasStylesheet) {
+    return { apiScope }
+  }
 
-        const resolved = path.resolve(args.resolveDir, args.path)
-        const base = path.basename(resolved)
+  const virtualEntry = path.join(viewDirectory, '__view-entry.ts')
+  const contents = [
+    ...(hasBrowser ? [`import ${JSON.stringify(browserFile)}`] : []),
+    ...(hasStylesheet ? [`import './style.css'`] : [])
+  ].join('\n')
 
-        if (
-          resolved.startsWith(`${viewsDirectory}${path.sep}`) &&
-          base === 'index.tsx'
-        ) {
-          return { path: resolved, namespace: 'dforum-view' }
-        }
+  const result = await Bun.build({
+    entrypoints: [virtualEntry],
+    files: { [virtualEntry]: contents },
+    target: 'browser',
+    format: 'esm',
+    minify: true,
+    sourcemap: 'external',
+    splitting: false,
+    publicPath: '/static',
+    naming: { entry: '[hash].[ext]', asset: '[hash].[ext]' },
+    external: [clientScript],
+    outdir: staticDir
+  })
 
-        return undefined
-      })
+  if (!result.success) {
+    throw new AggregateError(
+      result.logs,
+      `Browser build failed for view "${apiScope}"`
+    )
+  }
 
-      buildInstance.onLoad(
-        { filter: anyFilter, namespace: 'dforum-view' },
-        (args) => {
-          const viewDirectory = path.dirname(args.path)
-          const assets = buildViewAssets(
-            staticDir,
-            clientScript,
-            viewDirectory
-          )
+  let browserScript: string | undefined
+  let stylesheet: string | undefined
+  const assets: StaticAsset[] = []
 
-          const apiScope = path
-            .relative(viewsDirectory, viewDirectory)
-            .split(path.sep)
-            .join('/')
+  for (const artifact of result.outputs) {
+    const href = await writeArtifact(staticDir, artifact)
 
-          const metadata: ViewMetadata = {
-            apiScope,
-            ...(assets.stylesheet
-              ? { stylesheet: assets.stylesheet }
-              : {}),
-            ...(assets.browserScript
-              ? { browserScript: assets.browserScript }
-              : {}),
-            ...(assets.assets.length ? { assets: assets.assets } : {})
-          }
-          const watchFiles = ['browser.ts', 'browser.js', 'style.css']
-            .map((file) => path.resolve(viewDirectory, file))
-            .filter((file) => existsSync(file))
-
-          return {
-            loader: 'js',
-            resolveDir: viewDirectory,
-            watchDirs: [viewDirectory],
-            watchFiles,
-            contents: [
-              `import View from ${JSON.stringify(args.path)}`,
-              `Object.assign(View, ${JSON.stringify(metadata)})`,
-              `export default View`
-            ].join('\n')
-          }
-        }
-      )
+    if (artifact.kind === 'entry-point' && href.endsWith('.js')) {
+      if (hasBrowser) {
+        browserScript = href
+      }
+    } else if (href.endsWith('.css')) {
+      stylesheet = href
+    } else if (artifact.type.startsWith('image/')) {
+      assets.push({ href, as: 'image' })
+    } else if (artifact.type.startsWith('font/')) {
+      assets.push({ href, as: 'font' })
     }
+  }
+
+  return {
+    apiScope,
+    ...(stylesheet ? { stylesheet } : {}),
+    ...(browserScript ? { browserScript } : {}),
+    ...(assets.length ? { assets } : {})
   }
 }
 
-export function buildClient(
+export async function buildBrowserAssets(
   staticDir = defaultStaticDir
-): ClientBuildResult {
+): Promise<ClientBuildResult> {
   mkdirSync(staticDir, { recursive: true })
 
-  const clientEntry = path.resolve(
-    frameworkDirectory,
-    'client/index.ts'
+  const clientEntry = path.join(frameworkDirectory, 'client/index.ts')
+  const clientResult = await Bun.build({
+    entrypoints: [clientEntry],
+    target: 'browser',
+    format: 'esm',
+    minify: true,
+    sourcemap: 'external',
+    splitting: false,
+    publicPath: '/static',
+    naming: { entry: 'client-[hash].[ext]', asset: '[hash].[ext]' },
+    outdir: staticDir
+  })
+
+  if (!clientResult.success) {
+    throw new AggregateError(
+      clientResult.logs,
+      'Client shell build failed'
+    )
+  }
+
+  let clientScript = ''
+
+  for (const artifact of clientResult.outputs) {
+    const href = await writeArtifact(staticDir, artifact)
+
+    if (artifact.kind === 'entry-point' && href.endsWith('.js')) {
+      clientScript = href
+    }
+  }
+
+  const views: Record<string, ViewMetadata> = {}
+
+  for (const viewDir of scanViewDirectories(viewsDirectory)) {
+    const metadata = await buildViewAssets(
+      staticDir,
+      clientScript,
+      viewDir
+    )
+
+    views[metadata.apiScope!] = metadata
+  }
+
+  const manifest: BuildManifest = { clientScript, staticDir, views }
+  const manifestPath = path.join(
+    path.dirname(staticDir),
+    'manifest.json'
   )
 
-  const outputs = buildBrowserBundle(staticDir, {
-    entryPoints: [clientEntry],
-    loader: ASSET_LOADERS,
-    entryNames: 'client-[hash]',
-    metafile: true
-  })
+  await Bun.write(manifestPath, JSON.stringify(manifest, null, 2))
 
-  const output = outputs.find((file) => file.endsWith('.js'))!
-
-  return {
-    staticDir,
-    clientScript: `/static/${path.basename(output)}`
-  }
-}
-
-export async function buildServerEntry(
-  entryFile: string,
-  outFile: string,
-  client: ClientBuildResult = buildClient()
-): Promise<ClientBuildResult> {
-  await build({
-    entryPoints: [entryFile],
-    bundle: true,
-    format: 'esm',
-    platform: 'node',
-    packages: 'external',
-    jsx: 'automatic',
-    jsxImportSource: '#jsx',
-    outfile: outFile,
-    plugins: [
-      createAssetsPlugin(client.staticDir, client.clientScript)
-    ]
-  })
-
-  return client
-}
-
-export async function watchAppBundle(
-  outFile: string,
-  onRebuild: (client: ClientBuildResult) => void | Promise<void>,
-  client: ClientBuildResult = buildClient()
-): Promise<ClientBuildResult & { ctx: BuildContext }> {
-  let isFirstBuild = true
-  const outDir = path.dirname(outFile)
-
-  const externalsPlugin: Plugin = {
-    name: 'dforum-framework-externals',
-    setup(buildInstance) {
-      buildInstance.onResolve(
-        { filter: hashImportFilter },
-        (args) => {
-          const target = FRAMEWORK_IMPORT_MAP.get(args.path)
-
-          if (!target) {
-            return undefined
-          }
-
-          const absolute = path.resolve(frameworkDirectory, target)
-          const relative = path
-            .relative(outDir, absolute)
-            .split(path.sep)
-            .join('/')
-
-          return {
-            path: relative.startsWith('.')
-              ? relative
-              : `./${relative}`,
-            external: true
-          }
-        }
-      )
-    }
-  }
-
-  const notifyPlugin: Plugin = {
-    name: 'dforum-notify-rebuild',
-    setup(buildInstance) {
-      buildInstance.onEnd(async (result) => {
-        if (isFirstBuild) {
-          isFirstBuild = false
-
-          return
-        }
-
-        if (result.errors.length === 0) {
-          await onRebuild(client)
-        }
-      })
-    }
-  }
-
-  const ctx = await context({
-    stdin: {
-      contents: [
-        `export { default as appRoutes } from './src/app/routes.ts'`,
-        `export { default as Document } from './src/app/views/@Root/index.tsx'`,
-        `export { default as NotFound } from './src/app/views/NotFound/index.tsx'`
-      ].join('\n'),
-      resolveDir: rootDirectory,
-      sourcefile: 'dforum-app-entry.ts'
-    },
-    bundle: true,
-    format: 'esm',
-    platform: 'node',
-    packages: 'external',
-    jsx: 'automatic',
-    jsxImportSource: '#jsx',
-    outfile: outFile,
-    plugins: [
-      externalsPlugin,
-      createAssetsPlugin(client.staticDir, client.clientScript),
-      notifyPlugin
-    ]
-  })
-
-  await ctx.rebuild()
-  await ctx.watch()
-
-  return { ...client, ctx }
+  return { staticDir, clientScript, views, manifestPath }
 }

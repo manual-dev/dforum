@@ -1,17 +1,12 @@
 import { sql } from '#database'
-import { getContext } from '#http'
 
 function echo({ data }) {
-  const { response } = getContext()
   const { version } = sql.get`SELECT sqlite_version() AS version`
 
-  response.writeHead(200, {
-    'Content-Type': 'application/json; charset=utf-8'
+  return Response.json({
+    message: data.message,
+    sqliteVersion: version
   })
-
-  response.end(
-    JSON.stringify({ message: data.message, sqliteVersion: version })
-  )
 }
 
 export default () => {

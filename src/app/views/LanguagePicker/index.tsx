@@ -1,27 +1,26 @@
 import { getContext } from '#http'
 import { isLocale, t } from '#i18n'
-import copy from './copy.js'
+import copy from './copy.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
 function setLanguage({ data }) {
-  const { request, response } = getContext()
+  const { request } = getContext()
 
   if (!isLocale(data.locale)) {
-    response.writeHead(StatusCodes.BAD_REQUEST).end()
-
-    return
+    return new Response(null, { status: StatusCodes.BAD_REQUEST })
   }
 
-  const referer = request.headers.referer
+  const referer = request.headers.get('referer')
   const url = referer ? URL.parse(referer) : undefined
 
-  response
-    .writeHead(StatusCodes.SEE_OTHER, {
+  return new Response(null, {
+    status: StatusCodes.SEE_OTHER,
+    headers: {
       'Location': url ? `${url.pathname}${url.search}` : '/',
       'Set-Cookie': `dforum-locale=${data.locale}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`
-    })
-    .end()
+    }
+  })
 }
 
 export default ({ locale, locales }) => {

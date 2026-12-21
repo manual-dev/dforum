@@ -3,7 +3,13 @@ import * as morphdomModule from 'morphdom'
 const morphdom: typeof morphdomModule.default.default =
   morphdomModule.default as unknown as typeof morphdomModule.default.default
 
-const serverPaths = new Set(['api', 'static', '_live', 'upload', 'media'])
+const serverPaths = new Set([
+  'api',
+  'static',
+  '_live',
+  'upload',
+  'media'
+])
 const clientScriptField = '_dforum_client'
 
 function isPageScript(node) {
@@ -134,7 +140,7 @@ async function visit(event, url, preservePosition, background) {
     if (
       (response.status !== 200 && response.status !== 404) ||
       response.headers.get('content-type')?.split(';')[0] !==
-      'text/html'
+        'text/html'
     ) {
       throw new Error(`Could not load ${url.pathname}`)
     }

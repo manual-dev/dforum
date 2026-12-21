@@ -1,3 +1,4 @@
+import { Database, type SQLQueryBindings } from 'bun:sqlite'
 import {
   existsSync,
   mkdirSync,
@@ -5,12 +6,44 @@ import {
   readFileSync
 } from 'node:fs'
 import path from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 
 import type { OpenDatabaseOptions } from './types.ts'
 
-export let db: DatabaseSync | undefined
-export let sql: ReturnType<DatabaseSync['createTagStore']> | undefined
+export interface SqlTagStore {
+  get(
+    strings: TemplateStringsArray,
+    ...values: SQLQueryBindings[]
+  ): any
+  all(
+    strings: TemplateStringsArray,
+    ...values: SQLQueryBindings[]
+  ): any[]
+  run(
+    strings: TemplateStringsArray,
+    ...values: SQLQueryBindings[]
+  ): any
+}
+
+export let db: Database | undefined
+export let sql: SqlTagStore | undefined
+
+function createTagStore(database: Database): SqlTagStore {
+  function compile(strings: TemplateStringsArray): string {
+    return strings.join('?')
+  }
+
+  return {
+    get(strings, ...values) {
+      return database.query(compile(strings)).get(...values)
+    },
+    all(strings, ...values) {
+      return database.query(compile(strings)).all(...values)
+    },
+    run(strings, ...values) {
+      return database.query(compile(strings)).run(...values)
+    }
+  }
+}
 
 function migrationFiles(directory: string): string[] {
   if (!existsSync(directory)) {
@@ -34,17 +67,14 @@ function migrationFiles(directory: string): string[] {
   return files
 }
 
-function initializeDatabase(
-  database: DatabaseSync,
-  app: string
-): void {
+function initializeDatabase(database: Database, app: string): void {
   const directory = path.join(app, 'migrations')
   const files = migrationFiles(directory)
 
   database.exec('BEGIN IMMEDIATE')
 
   try {
-    const row = database.prepare('PRAGMA user_version').get() as {
+    const row = database.query('PRAGMA user_version').get() as {
       user_version: number
     }
     const version = Number(row.user_version)
@@ -71,7 +101,7 @@ function initializeDatabase(
 
     database.exec('COMMIT')
   } catch (error) {
-    if (database.isTransaction) {
+    if (database.inTransaction) {
       database.exec('ROLLBACK')
     }
 
@@ -82,17 +112,14 @@ function initializeDatabase(
 export function openDatabase({
   app = path.resolve('src/app'),
   file = path.resolve('data/app.sqlite')
-}: OpenDatabaseOptions = {}): DatabaseSync {
+}: OpenDatabaseOptions = {}): Database {
   if (file !== ':memory:') {
     mkdirSync(path.dirname(file), { recursive: true })
   }
 
-  if (db?.isOpen) {
-    db.close()
-  }
-
-  db = new DatabaseSync(file)
-  sql = db.createTagStore()
+  db?.close()
+  db = new Database(file, { create: true })
+  sql = createTagStore(db)
 
   try {
     db.exec('PRAGMA journal_mode = WAL')
@@ -106,7 +133,5 @@ export function openDatabase({
 }
 
 export function closeDatabase(): void {
-  if (db?.isOpen) {
-    db.close()
-  }
+  db?.close()
 }
