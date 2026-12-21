@@ -39,3 +39,7 @@ declare module '*.woff2' {
 
   export default src
 }
+
+interface FormData {
+  toJSON(): Record<string, FormDataEntryValue | FormDataEntryValue[]>
+}

@@ -1,4 +1,3 @@
-import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 import type {
@@ -15,6 +14,7 @@ const cacheDirectory = path.join(
   rootDirectory,
   'node_modules/.cache/dforum'
 )
+
 const defaultStaticDir = path.join(cacheDirectory, 'static')
 const COMPRESSIBLE_EXTENSIONS = new Set([
   '.js',
@@ -24,49 +24,26 @@ const COMPRESSIBLE_EXTENSIONS = new Set([
 ])
 
 function scanViewDirectories(directory: string): string[] {
-  if (!existsSync(directory)) {
-    return []
-  }
-
-  const results: string[] = []
-
-  for (const entry of readdirSync(directory, {
-    withFileTypes: true
-  })) {
-    if (!entry.isDirectory()) {
-      continue
-    }
-
-    const fullPath = path.join(directory, entry.name)
-
-    if (existsSync(path.join(fullPath, 'index.tsx'))) {
-      results.push(fullPath)
-    }
-
-    results.push(...scanViewDirectories(fullPath))
-  }
-
-  return results
+  return Array.from(
+    new Bun.Glob('**/index.tsx').scanSync({
+      cwd: directory,
+      absolute: true
+    }),
+    (file) => path.dirname(file)
+  )
 }
 
-async function writeArtifact(
-  staticDir: string,
+async function compressArtifact(
   artifact: Bun.BuildArtifact
-): Promise<string> {
-  const bytes = new Uint8Array(await artifact.arrayBuffer())
-  const fileName = path.basename(artifact.path)
-  const outputPath = path.join(staticDir, fileName)
-
-  await Bun.write(outputPath, bytes)
-
-  if (COMPRESSIBLE_EXTENSIONS.has(path.extname(outputPath))) {
-    await Bun.write(
-      `${outputPath}.zst`,
-      Bun.zstdCompressSync(bytes, { level: 19 })
-    )
+): Promise<void> {
+  if (!COMPRESSIBLE_EXTENSIONS.has(path.extname(artifact.path))) {
+    return
   }
 
-  return `/static/${fileName}`
+  await Bun.write(
+    `${artifact.path}.zst`,
+    Bun.zstdCompressSync(await artifact.arrayBuffer(), { level: 19 })
+  )
 }
 
 async function buildViewAssets(
@@ -78,10 +55,11 @@ async function buildViewAssets(
     .relative(viewsDirectory, viewDirectory)
     .split(path.sep)
     .join('/')
+
   const browserFile = path.join(viewDirectory, 'browser.ts')
-  const hasBrowser = existsSync(browserFile)
+  const hasBrowser = await Bun.file(browserFile).exists()
   const stylesheetFile = path.join(viewDirectory, 'style.css')
-  const hasStylesheet = existsSync(stylesheetFile)
+  const hasStylesheet = await Bun.file(stylesheetFile).exists()
 
   if (!hasBrowser && !hasStylesheet) {
     return { apiScope }
@@ -119,7 +97,9 @@ async function buildViewAssets(
   const assets: StaticAsset[] = []
 
   for (const artifact of result.outputs) {
-    const href = await writeArtifact(staticDir, artifact)
+    await compressArtifact(artifact)
+
+    const href = `/static/${path.basename(artifact.path)}`
 
     if (artifact.kind === 'entry-point' && href.endsWith('.js')) {
       if (hasBrowser) {
@@ -145,8 +125,6 @@ async function buildViewAssets(
 export async function buildBrowserAssets(
   staticDir = defaultStaticDir
 ): Promise<ClientBuildResult> {
-  mkdirSync(staticDir, { recursive: true })
-
   const clientEntry = path.join(frameworkDirectory, 'client/index.ts')
   const clientResult = await Bun.build({
     entrypoints: [clientEntry],
@@ -170,7 +148,9 @@ export async function buildBrowserAssets(
   let clientScript = ''
 
   for (const artifact of clientResult.outputs) {
-    const href = await writeArtifact(staticDir, artifact)
+    await compressArtifact(artifact)
+
+    const href = `/static/${path.basename(artifact.path)}`
 
     if (artifact.kind === 'entry-point' && href.endsWith('.js')) {
       clientScript = href

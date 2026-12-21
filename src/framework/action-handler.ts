@@ -3,11 +3,6 @@ import { getApiFunction } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
-const FORM_LIMITS = new Map<string, number>([
-  ['application/x-www-form-urlencoded', 1_000_000],
-  ['multipart/form-data', 10 * 1024 * 1024 + 65_536]
-])
-
 function getRequestOrigin(request: Request): string | undefined {
   const protocol = request.headers.get('x-forwarded-proto')
   const host =
@@ -68,39 +63,8 @@ function textResponse(
 async function readForm(
   request: Request
 ): Promise<FormData | Response> {
-  const contentType = request.headers.get('content-type')
-  const essence = contentType?.split(';')[0]?.trim().toLowerCase()
-  const limit = essence ? FORM_LIMITS.get(essence) : undefined
-
-  if (!limit || !contentType) {
-    return textResponse(
-      StatusCodes.UNSUPPORTED_MEDIA_TYPE,
-      'Expected form data.'
-    )
-  }
-
-  const contentLength = Number(request.headers.get('content-length'))
-
-  if (Number.isFinite(contentLength) && contentLength > limit) {
-    return textResponse(
-      StatusCodes.REQUEST_TOO_LONG,
-      'Form is too large.'
-    )
-  }
-
   try {
-    const raw = await request.arrayBuffer()
-
-    if (raw.byteLength > limit) {
-      return textResponse(
-        StatusCodes.REQUEST_TOO_LONG,
-        'Form is too large.'
-      )
-    }
-
-    return await new Response(raw, {
-      headers: { 'Content-Type': contentType }
-    }).formData()
+    return await request.formData()
   } catch (error) {
     if (error instanceof TypeError) {
       return textResponse(
