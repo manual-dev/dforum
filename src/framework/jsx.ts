@@ -1,4 +1,4 @@
-import { getContext } from '#http'
+import { getContext } from './context.ts'
 
 import type { ActionFunction, ViewComponent } from './types.ts'
 

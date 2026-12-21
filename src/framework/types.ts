@@ -7,7 +7,6 @@ export interface StaticAsset {
 }
 
 export interface ViewMetadata {
-  apiScope?: string
   stylesheet?: string
   browserScript?: string
   assets?: StaticAsset[]
@@ -30,24 +29,14 @@ export interface DocumentProps {
 }
 
 export interface DocumentComponent extends ViewMetadata {
+  frameworkScript?: string
   (props: DocumentProps): unknown
-}
-
-export interface ViewManifest {
-  rootStylesheet?: string
-  baseScripts: string[]
-  baseStylesheets: string[]
-  viewAssets: Map<string, StaticAsset>
-  fullAssets: Map<string, StaticAsset>
-  fullPreloads: string[]
 }
 
 export interface RouteDefinition {
   handler: () => Response | Promise<Response>
   View?: ViewComponent
-  Document?: DocumentComponent
   apiScope?: string
-  manifest?: ViewManifest
 }
 
 export interface CompiledRoute {
@@ -77,11 +66,6 @@ export interface RequestContext
   preloadAssets?: Map<string, StaticAsset>
 }
 
-export interface ClientBuildResult {
-  staticDir: string
-  clientScript: string
-}
-
 export interface LiveConnection {
   update(message: string): void
   close(): void
@@ -101,26 +85,8 @@ export type ActionFunction = (
   context: ActionContext
 ) => unknown | Promise<unknown>
 
-export interface AppBundle {
-  appRoutes: Record<string, ViewComponent>
-  Document?: DocumentComponent
-  NotFound?: ViewComponent
-}
-
-export interface CreateRoutesOptions {
-  appRoutes?: Record<string, ViewComponent>
-  Document?: DocumentComponent
-  NotFound?: ViewComponent
-  viewHandler: () => Response
-  clientScript?: string
-}
-
 export interface HttpServerOptions {
   staticDir?: string
-  clientScript?: string
-  appRoutes?: Record<string, ViewComponent>
-  Document?: DocumentComponent
-  NotFound?: ViewComponent
   port?: number
   host?: string
 }

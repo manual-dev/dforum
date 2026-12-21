@@ -1,35 +1,22 @@
+import { Document, viewModules } from './view-modules.ts'
+
 import path from 'node:path'
 
-import type {
-  ClientBuildResult,
-  StaticAsset,
-  ViewComponent,
-  ViewMetadata
-} from './types.ts'
+import type { StaticAsset, ViewMetadata } from './types.ts'
 
 const frameworkDirectory = import.meta.dir
 const rootDirectory = path.resolve(frameworkDirectory, '../..')
-const viewsDirectory = path.resolve(rootDirectory, 'src/app/views')
 const cacheDirectory = path.join(
   rootDirectory,
   'node_modules/.cache/dforum'
 )
 
 const defaultStaticDir = path.join(cacheDirectory, 'static')
-const viewModules = import.meta.glob<ViewComponent>(
-  '../app/views/**/index.tsx',
-  { eager: true, import: 'default' }
-)
 
 async function buildViewAssets(
   staticDir: string,
   viewDirectory: string
 ): Promise<ViewMetadata> {
-  const apiScope = path
-    .relative(viewsDirectory, viewDirectory)
-    .split(path.sep)
-    .join('/')
-
   const browserFile = path.join(viewDirectory, 'browser.ts')
   const stylesheetFile = path.join(viewDirectory, 'style.css')
   const entrypoints: string[] = []
@@ -43,7 +30,7 @@ async function buildViewAssets(
   }
 
   if (!entrypoints.length) {
-    return { apiScope }
+    return {}
   }
 
   const result = await Bun.build({
@@ -61,7 +48,7 @@ async function buildViewAssets(
   if (!result.success) {
     throw new AggregateError(
       result.logs,
-      `Browser build failed for view "${apiScope}"`
+      `Browser build failed for view "${path.basename(viewDirectory)}"`
     )
   }
 
@@ -84,7 +71,6 @@ async function buildViewAssets(
   }
 
   return {
-    apiScope,
     ...(stylesheet ? { stylesheet } : {}),
     ...(browserScript ? { browserScript } : {}),
     ...(assets.length ? { assets } : {})
@@ -93,7 +79,7 @@ async function buildViewAssets(
 
 export async function buildBrowserAssets(
   staticDir = defaultStaticDir
-): Promise<ClientBuildResult> {
+): Promise<string> {
   const clientEntry = path.join(frameworkDirectory, 'client/index.ts')
   const clientResult = await Bun.build({
     entrypoints: [clientEntry],
@@ -124,15 +110,17 @@ export async function buildBrowserAssets(
     }
   }
 
-  for (const [file, View] of Object.entries(viewModules)) {
+  for (const [file, module] of Object.entries(viewModules)) {
     const viewDir = path.dirname(
       path.resolve(frameworkDirectory, file)
     )
 
     const metadata = await buildViewAssets(staticDir, viewDir)
 
-    Object.assign(View, metadata)
+    Object.assign(module.default, metadata)
   }
 
-  return { staticDir, clientScript }
+  Document.frameworkScript = clientScript
+
+  return staticDir
 }

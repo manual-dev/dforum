@@ -1,4 +1,4 @@
-import { getContext } from './http.ts'
+import { getContext } from './context.ts'
 import {
   getMedia,
   MAX_UPLOAD_BYTES,
@@ -100,9 +100,11 @@ export async function uploadHandler(): Promise<Response> {
       record: await saveMedia({ file })
     }))
   )
+
   const items = results.flatMap((result) =>
     result.record ? [result.record] : []
   )
+
   const rejected = results.flatMap((result) =>
     result.record ? [] : [result.filename]
   )

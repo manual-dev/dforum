@@ -4,17 +4,10 @@ import {
   originalMediaHandler,
   uploadHandler
 } from './media-handler.ts'
+import { viewHandler } from './view-handler.ts'
+import { viewModules } from './view-modules.ts'
 
-import type {
-  CompiledRoute,
-  CreateRoutesOptions,
-  DocumentComponent,
-  MatchedRoute,
-  RouteDefinition,
-  StaticAsset,
-  ViewComponent,
-  ViewManifest
-} from './types.ts'
+import type { CompiledRoute, MatchedRoute } from './types.ts'
 
 const trailingSlashes = /\/+$/u
 
@@ -22,137 +15,51 @@ function removeTrailingSlashes(pathname: string): string {
   return pathname.replace(trailingSlashes, '') || '/'
 }
 
-export function formatPreloadLinks(
-  stylesheets: Iterable<string>,
-  assets: Map<string, StaticAsset>,
-  scripts: Iterable<string>
-): string[] {
-  const links: string[] = []
+const viewRoutes = Object.values(viewModules)
+  .flatMap(({ route, default: View }) =>
+    route ? [{ route, View }] : []
+  )
+  .sort(
+    (left, right) =>
+      Number(left.route === '/*') - Number(right.route === '/*')
+  )
 
-  for (const href of stylesheets) {
-    links.push(`<${href}>; rel=preload; as=style`)
-  }
-
-  for (const { href, as } of assets.values()) {
-    const crossorigin = as === 'font' ? '; crossorigin' : ''
-
-    links.push(`<${href}>; rel=preload; as=${as}${crossorigin}`)
-  }
-
-  for (const src of scripts) {
-    links.push(`<${src}>; rel=modulepreload`)
-  }
-
-  return links
-}
-
-function buildViewManifest(
-  View: ViewComponent,
-  Document: DocumentComponent | undefined,
-  clientScript: string
-): ViewManifest {
-  const rootStylesheet = Document?.stylesheet
-  const baseScripts = [
-    ...(clientScript ? [clientScript] : []),
-    ...(View.browserScript ? [View.browserScript] : [])
-  ]
-  const baseStylesheets = View.stylesheet ? [View.stylesheet] : []
-  const documentAssets = new Map<string, StaticAsset>()
-
-  for (const asset of Document?.assets ?? []) {
-    documentAssets.set(asset.href, asset)
-  }
-
-  const viewAssets = new Map<string, StaticAsset>()
-
-  for (const asset of View.assets ?? []) {
-    viewAssets.set(asset.href, asset)
-  }
-
-  const fullStylesheets = new Set([
-    ...(rootStylesheet ? [rootStylesheet] : []),
-    ...baseStylesheets
-  ])
-  const fullAssets = new Map([...documentAssets, ...viewAssets])
-
-  return {
-    rootStylesheet,
-    baseScripts,
-    baseStylesheets,
-    viewAssets,
-    fullAssets,
-    fullPreloads: formatPreloadLinks(
-      fullStylesheets,
-      fullAssets,
-      baseScripts
-    )
-  }
-}
-
-export function createRoutes({
-  appRoutes = {},
-  Document,
-  NotFound,
-  viewHandler,
-  clientScript = ''
-}: CreateRoutesOptions): CompiledRoute[] {
-  const definitions: Record<string, RouteDefinition> = {
-    '/api?fn=:fn': { handler: actionHandler },
-    '/api': { handler: actionHandler },
-    '/upload': { handler: uploadHandler },
-    '/media/:id/original': { handler: originalMediaHandler },
-    '/media/:file': { handler: mediaHandler },
-    ...Object.fromEntries(
-      Object.entries(appRoutes).map(([pathname, View]) => {
-        const routeScope = pathname.startsWith('/')
-          ? pathname.slice(1)
-          : pathname
-        const apiScope = View.apiScope || routeScope || 'Home'
-
-        return [
-          pathname,
-          {
-            handler: viewHandler,
-            View,
-            Document,
-            apiScope,
-            manifest: buildViewManifest(View, Document, clientScript)
-          }
-        ]
-      })
-    ),
-    ...(NotFound
-      ? {
-          '/*': {
-            handler: viewHandler,
-            View: NotFound,
-            Document,
-            apiScope: NotFound.apiScope || 'NotFound',
-            manifest: buildViewManifest(
-              NotFound,
-              Document,
-              clientScript
-            )
-          }
-        }
-      : {})
-  }
-
-  return Object.entries(definitions).map(([route, definition]) => {
-    const [pathname, search] = route.split('?')
+const routes: CompiledRoute[] = [
+  {
+    pattern: new URLPattern({ pathname: '/api', search: 'fn=:fn' }),
+    definition: { handler: actionHandler }
+  },
+  {
+    pattern: new URLPattern({ pathname: '/api' }),
+    definition: { handler: actionHandler }
+  },
+  {
+    pattern: new URLPattern({ pathname: '/upload' }),
+    definition: { handler: uploadHandler }
+  },
+  {
+    pattern: new URLPattern({ pathname: '/media/:id/original' }),
+    definition: { handler: originalMediaHandler }
+  },
+  {
+    pattern: new URLPattern({ pathname: '/media/:file' }),
+    definition: { handler: mediaHandler }
+  },
+  ...viewRoutes.map(({ route, View }) => {
+    const pathname = removeTrailingSlashes(route)
 
     return {
-      pattern: new URLPattern({
-        pathname: removeTrailingSlashes(pathname),
-        ...(search ? { search } : {})
-      }),
-      definition
+      pattern: new URLPattern({ pathname }),
+      definition: {
+        handler: viewHandler,
+        View,
+        apiScope: pathname === '/' ? 'Home' : pathname.slice(1)
+      }
     }
   })
-}
+]
 
-export function matchRoute(
-  routes: CompiledRoute[],
+export function getRoute(
   requestUrl: string
 ): MatchedRoute | undefined {
   const url = new URL(requestUrl, 'http://localhost')

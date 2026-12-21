@@ -3,6 +3,8 @@ import { publish, subscribe } from '#live'
 
 import Button from '../Button/index.tsx'
 
+export const route = '/database/run'
+
 function getRows() {
   return sql.all`
     SELECT id, message, created_at

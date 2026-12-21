@@ -1,6 +1,8 @@
 import { publish } from '#live'
 import { subscribe } from '#live'
 
+export const route = '/live'
+
 function refresh() {
   publish('live-demo')
 }

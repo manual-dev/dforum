@@ -1,16 +1,14 @@
-import { getContext } from './http.ts'
+import { getContext } from './context.ts'
 import { locales } from './i18n.ts'
 import { renderToString } from './jsx.ts'
+import { Document } from './view-modules.ts'
 
 import { StatusCodes } from 'http-status-codes'
 
 export function viewHandler(): Response {
   const context = getContext()
-  const { request, View, Document, manifest, headers } = context
-
-  if (!View || !Document || !manifest) {
-    throw new Error('Route is missing view metadata.')
-  }
+  const { request, headers } = context
+  const View = context.View!
 
   if (request.method !== 'GET') {
     return new Response('Method not allowed', {
@@ -23,22 +21,32 @@ export function viewHandler(): Response {
   }
 
   const appNavigation = request.headers.get('app-navigation') === '1'
-  const initialAssets = appNavigation
-    ? manifest.viewAssets
-    : manifest.fullAssets
+  const initialAssets = new Map(
+    [
+      ...(appNavigation ? [] : (Document.assets ?? [])),
+      ...(View.assets ?? [])
+    ].map((asset) => [asset.href, asset])
+  )
 
   context.subscriptions = new Set()
-  context.apiScope = context.apiScope || View.apiScope || 'app'
-  context.browserScripts = new Set(manifest.baseScripts)
-  context.pageStylesheets = new Set(manifest.baseStylesheets)
-  context.preloadAssets = new Map(initialAssets)
+  context.browserScripts = new Set(
+    [Document.frameworkScript, View.browserScript].filter(
+      (script): script is string => Boolean(script)
+    )
+  )
+
+  context.pageStylesheets = new Set(
+    View.stylesheet ? [View.stylesheet] : []
+  )
+
+  context.preloadAssets = initialAssets
 
   const page = View()
   const html = renderToString(
     Document({
       children: page,
       browserScripts: [...context.browserScripts],
-      rootStylesheet: manifest.rootStylesheet,
+      rootStylesheet: Document.stylesheet,
       pageStylesheets: [...context.pageStylesheets],
       locale: context.locale,
       locales,

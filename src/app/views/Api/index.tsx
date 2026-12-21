@@ -1,5 +1,7 @@
 import { sql } from '#database'
 
+export const route = '/api-demo'
+
 function echo({ data }) {
   const { version } = sql.get`SELECT sqlite_version() AS version`
 

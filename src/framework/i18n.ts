@@ -1,4 +1,4 @@
-import { getContext } from '#http'
+import { getContext } from './context.ts'
 
 import { createIntl } from '@formatjs/intl'
 import { globSync, readFileSync } from 'node:fs'

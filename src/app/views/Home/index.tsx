@@ -1,6 +1,8 @@
 import { t } from '#i18n'
 import copy from './copy.js'
 
+export const route = '/'
+
 export default () => {
   return (
     <>

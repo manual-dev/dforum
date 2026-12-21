@@ -1,6 +1,8 @@
 import { publish, subscribe } from '#live'
 import { deleteMedia, listMedia, saveMedia } from '#media'
 
+export const route = '/media-demo'
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`
@@ -94,6 +96,7 @@ export default () => {
             const srcset = item.variants
               .map((variant) => `${variant.url} ${variant.width}w`)
               .join(', ')
+
             const largest = item.variants[item.variants.length - 1]
             const smallest = item.variants[0]
 

@@ -1,5 +1,7 @@
 import { sql } from '#database'
 
+export const route = '/database/rows'
+
 export default () => {
   const rows = sql.all`
     SELECT name, type, ncol

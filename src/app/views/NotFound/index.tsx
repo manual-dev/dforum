@@ -1,4 +1,6 @@
-import { getContext } from '#http'
+import { getContext } from '#context'
+
+export const route = '/*'
 
 export default () => {
   getContext().response.statusCode = 404

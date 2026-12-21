@@ -1,4 +1,4 @@
-import { getContext } from './http.ts'
+import { getContext } from './context.ts'
 import { getApiFunction } from './jsx.ts'
 
 import { StatusCodes } from 'http-status-codes'

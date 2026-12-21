@@ -1,4 +1,4 @@
-import { getContext } from '#http'
+import { getContext } from './context.ts'
 
 import type { LiveConnection } from './types.ts'
 

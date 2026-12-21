@@ -5,6 +5,7 @@
   "type": "module",
   "imports": {
     "#http": "./src/framework/http.ts",
+    "#context": "./src/framework/context.ts",
     "#i18n": "./src/framework/i18n.ts",
     "#live": "./src/framework/live.ts",
     "#jsx/jsx-runtime": "./src/framework/jsx.ts",

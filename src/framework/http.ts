@@ -1,48 +1,21 @@
+import { requests } from './context.ts'
 import { closeDatabase, openDatabase } from './database.ts'
 import { getLanguage } from './i18n.ts'
 import { createLiveConnection, publish } from './live.ts'
-import { createRoutes, matchRoute } from './router.ts'
-import { viewHandler } from './view-handler.ts'
+import { getRoute } from './router.ts'
 
 import { StatusCodes } from 'http-status-codes'
-import { AsyncLocalStorage } from 'node:async_hooks'
 
 import type {
-  AppBundle,
-  CompiledRoute,
   HttpServerOptions,
-  MatchedRoute,
   RequestContext,
   WebSocketData
 } from './types.ts'
 import type { Server } from 'bun'
 
 export { closeDatabase, openDatabase, publish }
-
-export const requests = new AsyncLocalStorage<RequestContext>()
-
-export function getContext(): RequestContext {
-  const context = requests.getStore()
-
-  if (!context) {
-    throw new Error(
-      'Request context is only available during a request.'
-    )
-  }
-
-  return context
-}
-
-let activeRoutes: CompiledRoute[] = createRoutes({
-  viewHandler,
-  clientScript: ''
-})
-
-export function getRoute(
-  requestUrl: string
-): MatchedRoute | undefined {
-  return matchRoute(activeRoutes, requestUrl)
-}
+export { getRoute }
+export { getContext, requests } from './context.ts'
 
 export async function handleRequest(
   request: Request
@@ -81,41 +54,11 @@ export async function handleRequest(
   }
 }
 
-export function setRoutes(nextRoutes: CompiledRoute[]): void {
-  activeRoutes = nextRoutes
-}
-
-export function buildActiveRoutes({
-  appRoutes,
-  Document,
-  NotFound,
-  clientScript = ''
-}: AppBundle & { clientScript?: string }): CompiledRoute[] {
-  return createRoutes({
-    appRoutes,
-    Document,
-    NotFound,
-    viewHandler,
-    clientScript
-  })
-}
-
 export function startHttpServer({
   staticDir,
-  clientScript = '',
-  appRoutes = {},
-  Document,
-  NotFound,
   port = 3030,
   host = '127.0.0.1'
 }: HttpServerOptions = {}): Server<WebSocketData> {
-  activeRoutes = buildActiveRoutes({
-    appRoutes,
-    Document,
-    NotFound,
-    clientScript
-  })
-
   const server = Bun.serve<WebSocketData>({
     hostname: host,
     port,

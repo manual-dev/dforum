@@ -1,5 +1,7 @@
 import { sql } from '#database'
 
+export const route = '/database'
+
 export default () => {
   const { version } = sql.get`SELECT sqlite_version() AS version`
 

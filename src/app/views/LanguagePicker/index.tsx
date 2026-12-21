@@ -1,4 +1,4 @@
-import { getContext } from '#http'
+import { getContext } from '#context'
 import { isLocale, t } from '#i18n'
 import copy from './copy.ts'
 
