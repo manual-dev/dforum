@@ -7,7 +7,6 @@ import Home from './views/Home/index.tsx'
 import Live from './views/Live/index.tsx'
 import Media from './views/Media/index.tsx'
 
-
 export default {
   '/': Home,
   '/database': Database,
