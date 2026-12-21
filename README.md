@@ -2,193 +2,114 @@
 
 a most excellent and manually coded forum software.
 
-for now, this is limited to `linux_amd64`.
-
-run with `npm start`.
-
-### caddy and node
-
-- [x] caddy binary, pinned linux release, cached in the project, not npm
-- [x] process startup, node watch covers app and framework, caddy proxies requests
-- [ ] caddy release checks, verify downloaded archive against pinned checksum
-- [ ] runtime configuration, host port and tls settings passed through start options
+run with `bun run start`.
 
 ## framework checklist
 
 ### requests and views
 
-- [x] node server, starts on the private port behind caddy
-- [x] request context, async local storage carries request and response
-- [x] urlpattern router, first matching route wins, trailing slashes go away early
-- [x] route paramters, pathname and search groups already parsed by the pattern
-- [x] app views, a plain route object, files live under `app/views`
-- [x] framework routes, app routes spread beside stylesheet, script and not found handlers
-- [x] view handler, renders the view inside document, owns the page response
-- [x] component rendering, functions return jsx, no document or status work
-- [x] document view, app-wide wrapper, page styles and scripts added around the result
-- [x] framework views, not found lives outside the app, sets its own 404
-- [x] normal view status, response status wins, otherwise 200
-- [x] unsupported view methods, get only, other methods get 405
-- [x] unknown route, last view handles it, not found page sets the status
-- [x] uncaught errors, one plain internal error response, status 500
-- [x] async request scope, handler work keeps context through awaits
-- [ ] api handlers, methods and query patterns, responses outside page rendering
-- [ ] api dispatch, only explicit api paths, method and query choose the handler
-- [ ] api dispatch, post requests separated from page routes by the manifest
-- [ ] unknown api function response, bodyless 404 uses the app not found view
-- [ ] early hints, send route styles fonts and scripts before the page body
-- [ ] response variation, navigation and full page responses describe their cache keys
-- [ ] request ids, caddy creates one, response headers and logs use the same value
-- [ ] forwarded request details, trusted host, origin and client address from caddy
-- [ ] request cookies, helpers to read and write explicit cookie attributes
-- [ ] origin checks, allow same origin posts, reject unexpected cross-site posts
-- [ ] request reporting, status duration response size, without logging bodies or query strings
+- [x] bun server, one server for pages, actions, static files and the live socket
+- [x] request context, async local storage carries request and response through async work
+- [x] urlpattern routes, routable views export a route, trailing slashes are cleaned before matching
+- [x] route params, pathname and search groups come from the urlpattern match
+- [x] view modules, bun loads `app/views/**/index.tsx` and the default export is the view
+- [x] nested view parts, imported view functions collect their own browser scripts, styles and assets
+- [x] document view, the `@Root` view wraps pages and sets the html language
+- [x] not found view, the app catch-all renders its own page and sets 404
+- [x] view responses, views can set a status through request context and otherwise use 200
+- [x] view methods, page routes accept get and answer other methods with 405
+- [x] uncaught errors, one plain 500 response from the request handler
+- [x] same-host websocket origin, checked before bun accepts a connection
+- [ ] api routing, explicit api methods and query patterns with consistent 404 responses
+- [ ] early hints, preload known page files before html starts
+- [ ] forwarded request details, trust only the proxy fields we actually configure
+- [ ] request logs, method route status and timing, without bodies or secret values
 
 ### jsx and html
 
-- [x] jsx route files, transformed when node loads them, no app build step
-- [x] unit jsx tests, same loader as the server, syntax inline in test files
-- [x] test jsx, unit runner uses the same node loader for inline jsx
-- [x] jsx runtime, fragments, nested values, boolean attributes, escaped text
-- [x] html attribute names, class and for stay literal, no react aliases
-- [x] void elements, input and link close without child tags
-- [x] browser scripts, colocated browser.js files use plain dom listeners
-- [x] escaping, text and attributes escape ampersands quotes and angle brackets
-- [x] fragments and arrays, nested view results add no wrapper nodes
-- [ ] aria values, preserve explicit false while omitting other false attributes
-- [ ] full boolean attributes, empty strings and hidden follow html rules
-- [ ] style attributes, serialize custom properties and numeric values safely
-- [ ] form action attributes, bind api functions, reject ordinary functions
-- [ ] head extraction, nested head content moves into document head in source order
-- [ ] document head content, per-view title, description and other head tags
-- [ ] document language, set html lang from the selected locale
-- [ ] accessibility lint, labels, buttons and native controls checked at build time
-- [ ] raw html escape hatch, explicit unsafe markup for trusted content
-- [ ] streamed responses, large pages without building one full string
+- [x] jsx route files, bun runs tsx directly, no server build or custom loader
+- [x] jsx runtime, nested values, arrays, fragments and escaped text
+- [x] html attribute names, `class` and `for` stay as written
+- [x] void elements, inputs and links close without child tags
+- [x] boolean attributes, true is present and false or null is left out
+- [x] form defaults, forms use post unless a method is supplied
+- [x] form actions, named functions become api urls when attached to a form
+- [x] csrf tokens, bun makes and checks a token on action forms
+- [ ] aria false values, retain explicit false for aria attributes
+- [ ] style attributes, safe handling for object values and numeric lengths
+- [ ] head content, nested views can add title, description and other head tags
+- [ ] streaming, send large pages without assembling one full html string
+
+### actions and data
+
+- [x] view actions, regular functions and imports can be used by form elements
+- [x] action ids, view scope and function name register when the form renders
+- [x] form data, urlencoded and multipart fields, repeated names keep their values
+- [x] action responses, returned responses pass through, values become json, empty actions use 204 or 303
+- [x] no-js actions, empty posts redirect back to the referring page
+- [x] bun sqlite, regular query strings with `?` placeholders and bound values
+- [x] database setup, wal, foreign keys and close on shutdown
+- [x] migrations, ordered sql files run in a transaction and track `user_version`
+- [x] database demo, query rows and insert through a form
+- [x] media uploads, hash originals, make responsive webp variants and save them on disk
+- [x] media library demo, list, upload and delete files, download the original
+- [x] bun file routes, serve hashed media variants with bun's mime and cache validators
+- [ ] action validation, useful field errors and values kept in the form
+- [ ] database seed data, fixtures only when a fresh database is created
+- [ ] user sessions, account ownership and authorization inside each action
+- [ ] media ownership, private originals and access checks before download
+- [ ] forum data, persistent threads, replies, users and moderation
 
 ### browser behavior
 
-- [x] colocated browser modules, each view bundles its browser.js with npm imports
-- [ ] browser event handlers, keep listeners in plain browser modules
-- [x] navigation api, same-origin links and history use in-app navigation
-- [x] navigation limits, hashes forms downloads and server paths stay native
-- [x] document morphing, morphdom updates the full document and its head
-- [x] asset loading, preload changed styles and module scripts before morphing
-- [ ] page focus, focus main after navigation, restore focus on same-page updates
-- [ ] persistent subtrees, data-persist leaves browser-owned controls alone
-- [ ] form submissions in place, reset successful forms without losing newer edits
-- [ ] action fallback, ordinary browser post and redirect when javascript is unavailable
-- [x] shared browser runtime, app-assets keeps the framework script outside page assets
-- [x] live page topics, subscribe while rendering, publish by topic
-- [x] topic ownership, each rendered document collects its own nested subscriptions
-- [x] live morphs, topic updates and socket reconnects refresh through navigation
-- [ ] private live topics, bind user topics to the session at websocket handshake
-- [ ] browser error recovery, failed build details while existing tabs stay put
-- [ ] background refresh, update current page from a browser handler, keep scroll and focus
+- [x] shared client, one small framework bundle for navigation and live updates
+- [x] view browser files, each colocated `browser.ts` gets its own browser bundle
+- [x] navigation api, same-origin links load through navigation and history
+- [x] native forms, action forms submit normally, no fetch-based form interception
+- [x] document morphing, morphdom updates the full document including the head
+- [x] script reuse, unchanged page scripts stay put and new scripts run after a morph
+- [x] live topics, views subscribe while rendering and actions publish by topic
+- [x] one live socket, connect to the current page url and upgrade in bun's fetch handler
+- [x] live refresh, topic messages refresh through the navigation api
+- [ ] socket reconnect, recover subscriptions after a dropped connection
+- [ ] persistent elements, keep browser-owned controls across morphs when asked
+- [ ] background update policy, settle scroll and focus behavior for each navigation kind
+- [ ] live access rules, scope private topics to authenticated users
 
 ### styles and assets
 
-- [x] colocated vanilla css, nested rules and plain class names
-- [x] document and page styles, sibling sheets combine per route
-- [x] stylesheet ids, esbuild hashes output, one endpoint serves from memory
-- [x] stylesheet lookup, registry hidden behind get and register functions
-- [x] immutable stylesheet response, one year cache, css content type
-- [x] browser bundle ids, esbuild hash, script content kept in memory
-- [x] script endpoint, immutable cache, javascript content type
-- [x] colocated imported assets, hashed in memory and served below `/public`
-- [x] asset caching, one year immutable headers on id-addressed output
-- [ ] named build files, public urls contain output names instead of query ids
-- [ ] shared chunks, each compiled dependency once per url, drop unreachable output
-- [x] browser imported files, esbuild hashes images fonts and other file assets
-- [x] css asset graph, imported files are registered with the in-memory asset handler
-- [ ] font preloads, reachable fonts only, correct type and crossorigin
-- [ ] image preloads, synchronous images ready before an in-app page update
-- [ ] lazy images, keep them out of navigation's blocking asset set
-- [ ] image uploads, multipart files, original download and prepared sizes
-- [ ] responsive images, width variants, metadata and browser selection
-- [ ] public media, avif variants, private originals, owner-only downloads
-- [ ] icon sprite, collect used icons once, reference local symbols
-- [ ] asset graph, share chunks, drop unused imports, retain only reachable files
-- [ ] asset tags, preloads, stable link ids and updates without a blank page
-- [ ] app and page asset blocks, shared document assets separate from route assets
-- [ ] conditional asset delivery, omit shared block on in-app navigation
-- [ ] asset version header, reload a tab when its shared bundle changes
-- [ ] compression, precompressed javascript css svg and maps, zstd negotiation
-- [ ] validators and ranges, caddy serves immutable files with normal file semantics
+- [x] colocated css, vanilla css nesting and ordinary class attributes
+- [x] view css, each view's sibling `style.css` is built with its browser files
+- [x] imported view assets, bun's bundler hashes images and other imported files
+- [x] static output, hashed files live in the cache directory and bun serves the directory
+- [x] shared document css, `@Root` css lives in `app-assets`, page css lives in `main`
+- [x] asset discovery, image and font outputs are recorded with their view
+- [ ] early preload links, send collected image and font hints before the page body
+- [ ] long cache headers, give immutable names a long browser lifetime
+- [ ] asset cleanup, remove stale files from the cache after a rebuild
+- [ ] page asset transitions, avoid flashes when styles change during navigation
+- [ ] image formats, choose output formats and responsive sizes from real browser support
+- [ ] upload limits, useful per-file errors alongside bun's request body limit
 
-### api and data
+### language and tests
 
-- [x] api functions, local to their view, form actions register them
-- [x] api ids, view and function name, register when a form renders
-- [x] form parsing, url encoded and multipart, repeated fields keep their order
-- [ ] form limits, reject unsupported types and oversized bodies
-- [ ] urlencoded size cap, allow up to one million bytes
-- [ ] multipart size cap, allow ten mib plus the multipart envelope
-- [ ] api responses, json values, 204 for empty, 303 for redirects
-- [ ] validation errors, return plain text to the form, preserve its values
-- [ ] referring page context, api function gets the route and parameters that submitted it
-- [ ] internal response headers, remove timing and route details before sending to browser
-- [x] sqlite connection, tag store, bound values and direct database access
-- [x] sqlite modes, wal enabled, persistent data directory, clean close on shutdown
-- [x] migrations, ordered sql files, user version, rollback failed startup
-- [ ] seed data, run only for a fresh database inside the migration transaction
-- [ ] isolated databases in tests, private database per run, snapshot between cases
-- [ ] sessions, hashed tokens, secure cookie, expiry and logout
-- [ ] authorization, check the current user inside every api function
-- [ ] passphrase hashing, argon2id and random salt per account
-- [ ] account cookie, host-only secure http-only same-site lax, seven day expiry
-- [ ] logging, request records, searchable filters, source locations on errors
-- [ ] log storage, sqlite writer worker, read-only query worker, bounded retention
-- [ ] log privacy, omit request bodies and strip common secret fields
-- [ ] request groups, endpoint counts, p95 and 5xx views, related event timelines
+- [x] type checking, `bun check` uses the bun checker without a typescript package
+- [x] message formatting, `@formatjs/intl` with view-local `copy` dictionaries
+- [x] english and spanish catalogs, english fallback and spanish json messages
+- [x] manual language choice, locale cookie drives the picker and html `lang`
+- [x] unit tests, tsx unit files run with bun's test runner
+- [ ] e2e discovery, script points at a missing config path, root config targets parent `src` and `e2e.jsx` but dforum tests are local `e2e.tsx` files
+- [ ] test isolation, temporary database and server for each run
+- [ ] smoke checks, a small command separate from unit and browser tests
+- [ ] full checks, lint, typecheck, unit tests and the discovered browser tests
 
-### language, builds and tests
+## app checklist
 
-- [x] unit tests, named as unit tests and colocated with the unit
-- [x] browser tests, colocated as e2e.jsx, playwright discovers that exact name
-- [x] separate smoke script, quick checks stay outside the test runner
-- [x] memory-only esbuild output, server stays native node, browser and css only bundled
-- [x] hashed browser output, no generated build directory
-- [x] page browser entries, each nested browser.js gets its own bundle and id
-- [x] caddy proxies requests to node, imported assets use the framework handler
-- [ ] local https, caddy certificate for loopback, no system trust changes at startup
-- [x] app and framework watch paths, node restarts when either changes
-- [ ] app discovery, scan views, browser files, styles, and locales
-- [ ] app directory layout, nested view files and shared views resolved by imports
-- [ ] typed source analysis, resolve view imports, event exports and form targets
-- [ ] view analysis, collect icons api imports and browser handlers once
-- [ ] incremental app builds, rebuild the same graph without restarting node
-- [ ] browser module checks, catch server imports before the browser build
-- [ ] generated css declarations, editor completion and go to definition
-- [ ] generated asset declarations, imported files have editor-known url types
-- [ ] asset manifest, route modules, asset graph, preload links and response metadata
-- [ ] build publication, atomic manifest swap, remove files no longer reachable
-- [ ] build failures, keep old tabs, fail new page requests with the source diagnostic
-- [ ] source maps, local browser maps and original server locations
-- [ ] translations, extract messages, compile catalogs, select from accept-language
-- [ ] translation fallback, unsupported locale and missing message use english
-- [ ] app test harness, temporary checkout, test server, browser runner and cleanup
-- [ ] test isolation, snapshot sqlite between cases, no shared app database
-- [ ] test coverage and checks, lint, types, dead exports and full suite
-- [ ] build notifications, local listeners, successful rebuild and live topic updates
-- [ ] release layout, private server modules, public web root, reproducible deploy command
-
-### app features
-
-- [ ] installable web app, manifest, icons and launch handling
-- [ ] installed window, standalone toolbar, history and title bar controls
-- [ ] navigation palette, keyboard shortcuts and destinations
-- [ ] share and copy links, native share sheet with clipboard fallback
-- [ ] account flows, registration, login, profile and session management
-- [ ] admin access, grouped tools, narrow screen menu and local-only boundaries
-- [ ] media library, upload, inspect, download and delete
-- [ ] media search, owner and filename, usage links, public previews and srcset
-- [ ] admin database studio, query, browse rows and inspect schema
-- [ ] row editing, foreign keys, stale write protection and readonly tables
-- [ ] sql console, completions, one read-only query, isolated process timeuot
-- [ ] request log viewer, filters, timelines and request details
-- [ ] request details, caddy timings, related errors and raw event data
-- [ ] route and asset dashboards, source files, counts and transfer estimates
-- [ ] runtime status, heap spaces, event loop utilization and sqlite state
-- [ ] local test runner, group or file selection, live output and rerun failures
-- [ ] accessibility, skip target, focus behavior, language, reflow and contrast
+- [x] forum surface, `/forum` and `/hangout` are interface demos for now
+- [x] live demo, two tabs can see a published refresh
+- [x] media demo, try image upload and responsive variants
+- [x] database demo, inspect a few sqlite rows and add one
+- [ ] real forum, thread list, thread pages, replies and durable data
+- [ ] accounts, profiles, sign in and session management
+- [ ] moderation, reports, admin tools and audit trail
+- [ ] search, useful filters, sort order and pagination
